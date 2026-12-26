@@ -1,21 +1,5 @@
-# Security Policy
+# Security
 
-## Supported Versions
+Report a vulnerability through the contact page (topic "Security") or a private GitHub security advisory. Please allow time for a fix before publishing.
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
-
-## Reporting a Vulnerability
-
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+The latest version on `main` is the only one supported. How the vault is protected, and its limits, are described on the site's Security page and in the README.
