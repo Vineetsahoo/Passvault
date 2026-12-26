@@ -87,7 +87,7 @@ export default function SiteLayout() {
   return (
     <>
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-paper focus:p-3 focus:text-ink">Skip to content</a>
-      <Navbar /><main id="content"><Outlet /></main><Footer /><CookieNotice />
+      <Navbar /><main id="content" className="overflow-x-clip"><Outlet /></main><Footer /><CookieNotice />
     </>
   );
 }
