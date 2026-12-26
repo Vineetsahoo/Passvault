@@ -80,7 +80,7 @@ function Roll() {
 export default function Home() {
   return (
     <>
-      <section className="page grid items-center gap-x-10 gap-y-6 overflow-hidden pt-10 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[1.15fr_1fr] lg:pt-0">
+      <section className="page grid items-center gap-x-10 gap-y-6 pt-10 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[1.15fr_1fr] lg:pt-0">
         <div>
           <h1 className="display text-[clamp(2.9rem,11.5vw,4.5rem)] lg:text-[clamp(3.5rem,6.3vw,6.25rem)]">Every pass you own. One lock.</h1>
           <p className="mt-6 max-w-lg text-lg text-ash sm:text-xl">Passwords, tickets, memberships and documents, encrypted on your device before they are saved.</p>
