@@ -1,3 +1,4 @@
+import Keeper from '../site/Keeper.tsx';
 import { Tile } from '../icons.tsx';
 import { Link } from 'react-router-dom';
 import { LINK, passwordHealth } from '../lib/alerts.ts';
@@ -12,13 +13,17 @@ const KINDS: [Kind, string][] = [['password', 'Passwords'], ['pass', 'Passes'], 
 const Head = ({ title, to, link }: { title: string; to: string; link: string }) => <div className="mb-3 flex items-baseline justify-between gap-4"><h2 className="display text-3xl">{title}</h2><Link className="link shrink-0 text-sm" to={to}>{link}</Link></div>;
 
 export default function Overview() {
-  const { items, prefs, events, me } = useVault();
+  const { items, prefs, events, me, unread } = useVault(), urgent = unread.filter((a) => a.urgent);
   const { score, weak, reused } = passwordHealth(items);
   const next = items.filter((i) => i.data.expiresOn && daysUntil(i.data.expiresOn) >= -30).sort((a, b) => a.data.expiresOn!.localeCompare(b.data.expiresOn!)).slice(0, 4);
   const passes = items.filter((i) => i.kind === 'pass').slice(0, 4);
   return (
     <div className="grid gap-10">
-      <h1 className="display text-7xl sm:text-9xl">Hello{prefs.name && `, ${prefs.name.split(' ')[0]}`}</h1>
+      <header className="grain ember-top relative flex min-h-60 items-end overflow-hidden p-5 text-paper sm:min-h-72 sm:p-8">
+        <div className="relative z-10 max-w-[62%] sm:max-w-[60%]"><h1 className="display text-6xl sm:text-8xl">Hello{prefs.name && `, ${prefs.name.split(' ')[0]}`}</h1>
+          <p className="lead mt-3">{!items.length ? 'Your vault is empty and waiting. Add the first thing you would hate to lose.' : urgent.length ? <>{urgent.length === 1 ? 'One thing needs' : `${urgent.length} things need`} a look. <Link className="link font-semibold" to="/dashboard/notifications">Show me</Link></> : 'All quiet. Nothing needs you today.'}</p></div>
+        <Keeper className="absolute -bottom-[34%] right-[-9%] h-[128%] sm:-bottom-[52%] sm:right-[1%] sm:h-[158%]" />
+      </header>
       <ul className="grid grid-cols-2 border-l border-t border-rule md:grid-cols-4">
         {KINDS.map(([kind, name]) => { const n = items.filter((i) => i.kind === kind).length; return (
           <li key={kind} className="flex flex-col border-b border-r border-rule">

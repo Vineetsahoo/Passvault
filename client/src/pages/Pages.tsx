@@ -16,7 +16,7 @@ export const HowItWorks = () => (
   <>
     <Scene top as="header" className="min-h-[46rem] bg-ink lg:h-[calc(100svh-4rem)] lg:min-h-[44rem]">
       <Layer y={16} depth={14} className="-inset-x-[2%] -top-[4%] bottom-[-14%] lg:left-auto lg:right-[-2%] lg:w-[68vw] lg:[mask-image:linear-gradient(90deg,#0000,#000_26%)]"><img src="/art/door.webp" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_62%] lg:object-[50%_40%]" /></Layer>
-      <div className="page relative flex min-h-[inherit] flex-col justify-end pb-12 pt-10 lg:h-full lg:justify-between lg:pt-16"><h1 data-split className="display text-[24vw] max-lg:mix-blend-difference lg:max-w-[42%] lg:text-[min(10.500vw,10rem)]">Up the stairs, through the lock</h1>
+      <div className="page relative flex min-h-[inherit] flex-col justify-end pb-12 pt-10 lg:h-full lg:justify-between lg:pt-16"><h1 data-split className="display text-[24vw] max-lg:mix-blend-difference lg:max-w-[52%] lg:text-[min(10vw,10rem)]">Up the stairs, through the lock</h1>
         <div className="mt-6 max-w-sm bg-ink p-5 lg:mt-0"><p className="lead">Four steps, about ten minutes. You choose one password. Your browser does the locking.</p><div className="mt-5"><Start /></div></div></div>
     </Scene>
     <ol>{STEPS.map(([t, d], i) => (

@@ -17,14 +17,14 @@ export const Features = () => (
 /* Each feature gets its own stage. */
 type Stage = { ground: string; dark: boolean; edge: string; layers: React.ReactNode; text: string; min: string };
 const STAGES: Record<string, Stage> = {
-  'secure-storage': { ground: 'bg-red text-paper', dark: true, edge: 'text-red', min: 'min-h-[60rem] lg:min-h-[50rem]', text: 'lg:max-w-[56%]', layers: <>
+  'secure-storage': { ground: 'bg-red text-paper', dark: true, edge: 'text-red', min: 'min-h-[66rem] lg:min-h-[50rem]', text: 'lg:max-w-[56%]', layers: <>
     <Layer className="inset-x-0 bottom-0 h-1/2"><div className="halftone h-[30rem] text-ink opacity-30" /></Layer>
-    <Layer y={-12} depth={30} className="-bottom-[4%] right-[-8%] w-[86vw] lg:right-[3%] lg:w-[min(43vw,42rem)]"><Art name="safe" eager className="shade w-full" /></Layer></> },
-  'qr-scan': { ground: 'on-paper bg-paper text-ink', dark: false, edge: 'text-paper', min: 'min-h-[58rem] lg:min-h-[70rem]', text: '', layers: <>
-    <Layer y={26} depth={12} className="right-[8%] top-[42%] w-[62vw] lg:right-[12%] lg:top-[36%] lg:w-[34vw]"><div className="aspect-square rounded-full bg-red" /></Layer>
-    <Layer y={-6} depth={24} className="-bottom-[3%] left-[-34%] w-[170vw] lg:-bottom-[19%] lg:left-[4%] lg:w-[98vw]"><Art name="qrcity" eager className="w-full" /></Layer></> },
+    <Layer y={-12} depth={30} className="-bottom-[4%] right-[-8%] w-[86vw] sm:w-[68vw] lg:right-[3%] lg:w-[min(43vw,42rem)]"><Art name="safe" eager className="shade w-full" /></Layer></> },
+  'qr-scan': { ground: 'on-paper bg-paper text-ink', dark: false, edge: 'text-paper', min: 'min-h-[58rem] sm:min-h-[64rem] lg:min-h-[max(66rem,76vw)]', text: '', layers: <>
+    <Layer y={26} depth={12} className="right-[8%] top-[46%] w-[62vw] sm:w-[46vw] lg:right-[12%] lg:top-[36%] lg:w-[34vw]"><div className="aspect-square rounded-full bg-red" /></Layer>
+    <Layer y={-6} depth={24} className="-bottom-[3%] left-[-34%] w-[170vw] sm:left-[-8%] sm:w-[118vw] lg:-bottom-[14%] lg:left-[4%] lg:w-[98vw]"><Art name="qrcity" eager className="w-full" /></Layer></> },
   'multi-device': { ground: 'bg-ink text-paper', dark: true, edge: 'text-ink', min: 'min-h-[62rem] lg:min-h-[52rem]', text: 'lg:max-w-[58%]', layers: <>
-    <Layer y={36} depth={16} className="right-[-20%] top-[50%] w-[76vw] lg:right-[-6%] lg:top-[-8%] lg:w-[44vw]"><Art name="moon" eager className="w-full" /></Layer>
+    <Layer y={36} depth={16} className="right-[-24%] top-[61%] w-[76vw] lg:right-[-6%] lg:top-[-8%] lg:w-[44vw]"><Art name="moon" eager className="w-full" /></Layer>
     <Layer y={-8} depth={34} className="-bottom-[3%] left-[4%] w-[92vw] lg:left-auto lg:right-[7%] lg:w-[min(46vw,46rem)]"><Art name="phone" eager className="w-full" /></Layer></> },
   alerts: { ground: 'on-paper bg-card text-ink', dark: false, edge: 'text-card', min: 'min-h-[62rem] lg:min-h-[52rem]', text: 'lg:max-w-[52%]', layers: <>
     <Layer y={6} className="-top-[10%] bottom-[-20%] right-0 w-[42%]"><div className="absolute inset-0 bg-red" /></Layer>

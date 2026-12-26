@@ -48,6 +48,12 @@ Neon gives the function its `DATABASE_URL`, so there are no secrets to set. Afte
 
 The code is in `client/src/lib/crypto.ts`.
 
+## Design
+
+- `client/src/icons.tsx` holds the whole icon set: tiles with keyhole eyes, and the small control marks.
+- `client/public/art` holds the artwork. It was modelled and rendered for this project, so there is nothing to license.
+- `client/src/site/Motion.tsx` holds the parallax stage, torn edges and pen marks. Everything respects the reduced motion setting.
+
 ## Contact messages
 
 The contact form saves to the `contact_messages` table. Read them in the Neon SQL editor:

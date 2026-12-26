@@ -68,7 +68,7 @@ const Footer = () => (
     <div className="page grid grid-cols-2 gap-x-6 gap-y-10 pb-12 pt-14 md:grid-cols-4">
       {FOOT.map(([title, links]) => <div key={title}><h2 className="display mb-3 text-4xl">{title}</h2><ul>{links.map(([to, name]) => <li key={to}>{to.startsWith('http') ? <a className="inline-flex min-h-10 items-center hover:underline" href={to} target="_blank" rel="noreferrer">{name}</a> : <Link className="inline-flex min-h-10 items-center hover:underline" to={to}>{name}</Link>}</li>)}</ul></div>)}
     </div>
-    <p className="display select-none whitespace-nowrap text-center text-[25.500vw] leading-[0.72]" aria-hidden="true">PassVault</p>
+    <p className="display select-none whitespace-nowrap text-center text-[23.800vw] leading-[0.74]" aria-hidden="true">PassVault</p>
     <div className="relative bg-ink py-5"><p className="page text-sm text-ash">© {new Date().getFullYear()} PassVault. Encrypted on your device.</p></div>
   </footer>
 );
