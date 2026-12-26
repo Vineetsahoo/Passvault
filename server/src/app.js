@@ -39,7 +39,8 @@ const body = async (c) => {
 };
 
 /* ── Sessions ────────────────────────────────────────────────────────────── */
-const clientIp = (c) => (c.req.header('x-forwarded-for') ?? 'local').split(',')[0].trim();
+// Vercel sets the first header itself, so visitors to the website can't fake it.
+const clientIp = (c) => (c.req.header('x-vercel-forwarded-for') ?? c.req.header('x-forwarded-for') ?? 'local').split(',')[0].trim();
 const device = (c) => deviceName(c.req.header('user-agent'));
 const cookieOptions = (c) => ({
   httpOnly: true, sameSite: 'Strict', path: '/', maxAge: SESSION_DAYS * 86400,
@@ -92,7 +93,7 @@ app.onError((error, c) => {
 });
 app.notFound((c) => c.json({ error: 'not_found', message: 'No such endpoint.' }, 404));
 
-app.get('/health', async (c) => { await query('select 1'); return c.json({ ok: true, ip: clientIp(c), h: [...c.req.raw.headers.keys()] }); });
+app.get('/health', async (c) => { await query('select 1'); return c.json({ ok: true }); });
 
 /* ── Account ─────────────────────────────────────────────────────────────── */
 app.post('/auth/signup', async (c) => {
