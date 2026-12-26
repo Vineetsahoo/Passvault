@@ -16,7 +16,7 @@ export const PassCard = ({ pass, className = '' }: { pass: PassInfo; className?:
     <span className="tear" />
     <div className="absolute inset-x-5 bottom-4 top-[73%] flex items-center justify-between gap-3">
       {pass.stub ?? <span className="halftone h-full flex-1 opacity-60" />}
-      {pass.code && <span className="aspect-square h-full bg-paper p-1"><QRCodeSVG value={pass.code} size={256} level="L" className="h-full w-full" fgColor="#111111" bgColor="#F9F9F7" aria-hidden="true" /></span>}
+      {pass.code && <span className="aspect-square h-full bg-paper p-1"><QRCodeSVG value={pass.code} size={256} level="L" className="h-full w-full" fgColor="#100E0D" bgColor="#F1EADF" aria-hidden="true" /></span>}
     </div>
   </div>
 );

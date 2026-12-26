@@ -3,14 +3,19 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Outlet, useLocation, useRouteError } from 'react-router-dom';
 import { RouterProvider } from 'react-router-dom';
 import '@fontsource-variable/archivo/standard.css';
+import '@fontsource-variable/newsreader/opsz.css';
 import './index.css';
 import { VaultProvider } from './lib/store.tsx';
 import SiteLayout from './site/SiteLayout.tsx';
-import * as P from './pages/Pages.tsx';
+import { IconPaint } from './icons.tsx';
 import { FEATURES, LEGAL, POSTS } from './site/content.ts';
 
 const page = (load: () => Promise<any>, name = 'default') => { const C = lazy(async () => ({ default: (await load())[name] })); return <C />; };
+const site = () => import('./pages/Pages.tsx'), features = () => import('./pages/Features.tsx');
 const auth = () => import('./app/AuthPages.tsx'), vault = () => import('./app/VaultPages.tsx'), activity = () => import('./app/ActivityPages.tsx'), backup = () => import('./app/BackupPages.tsx'), account = () => import('./app/AccountPages.tsx');
+
+const LegalPage = lazy(async () => ({ default: (await site()).LegalPage }));
+const legal = (k: keyof typeof LEGAL) => <LegalPage key={k} page={k} />;
 
 const NAMES: Record<string, string> = {
   '/features': 'Features', '/how-it-works': 'How it works', '/pricing': 'Pricing', '/faq': 'Questions', '/blog': 'Blog', '/about': 'About', '/contact': 'Contact', '/download': 'Get the app', '/signin': 'Sign in', '/signup': 'Create your vault', '/recover': 'Recover your vault',
@@ -19,7 +24,7 @@ const NAMES: Record<string, string> = {
 function Root() {
   const { pathname } = useLocation(), name = NAMES[pathname.replace(/\/$/, '')] ?? (pathname.startsWith('/dashboard') ? 'Your vault' : '');
   document.title = name ? `${name} | PassVault` : 'PassVault: every pass you own, one lock';
-  return <Suspense fallback={<div className="min-h-dvh" />}><Outlet /></Suspense>;
+  return <><IconPaint /><Suspense fallback={<div className="min-h-dvh" />}><Outlet /></Suspense></>;
 }
 function Crash() {
   console.error(useRouteError());
@@ -29,12 +34,12 @@ function Crash() {
 const router = createBrowserRouter([{ element: <Root />, errorElement: <Crash />, children: [
   { element: <SiteLayout />, children: [
     { path: '/', element: page(() => import('./pages/Home.tsx')) },
-    { path: '/features', element: <P.Features /> }, { path: '/features/:slug', element: <P.FeaturePage /> },
-    { path: '/how-it-works', element: <P.HowItWorks /> }, { path: '/pricing', element: <P.Pricing /> }, { path: '/faq', element: <P.FAQ /> },
-    { path: '/blog', element: <P.Blog /> }, { path: '/blog/:slug', element: <P.BlogPost /> },
-    { path: '/about', element: <P.About /> }, { path: '/contact', element: <P.Contact /> }, { path: '/download', element: <P.DownloadNow /> },
-    ...(Object.keys(LEGAL) as (keyof typeof LEGAL)[]).map((k) => ({ path: `/${k}`, element: <P.LegalPage key={k} page={k} /> })),
-    { path: '*', element: <P.NotFound /> },
+    { path: '/features', element: page(features, 'Features') }, { path: '/features/:slug', element: page(features, 'FeaturePage') },
+    { path: '/how-it-works', element: page(site, 'HowItWorks') }, { path: '/pricing', element: page(site, 'Pricing') }, { path: '/faq', element: page(site, 'FAQ') },
+    { path: '/blog', element: page(site, 'Blog') }, { path: '/blog/:slug', element: page(site, 'BlogPost') },
+    { path: '/about', element: page(site, 'About') }, { path: '/contact', element: page(site, 'Contact') }, { path: '/download', element: page(site, 'DownloadNow') },
+    ...(Object.keys(LEGAL) as (keyof typeof LEGAL)[]).map((k) => ({ path: `/${k}`, element: legal(k) })),
+    { path: '*', element: page(site, 'NotFound') },
   ] },
   { path: '/s/:id', element: page(() => import('./pages/Shared.tsx')) },
   { element: <VaultProvider><Outlet /></VaultProvider>, children: [

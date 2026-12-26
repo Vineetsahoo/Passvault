@@ -28,7 +28,7 @@ export const hasSession = () => { try { return localStorage.getItem(HINT) === '1
 const setHint = (on: boolean) => { try { on ? localStorage.setItem(HINT, '1') : localStorage.removeItem(HINT); } catch { /* private mode */ } };
 
 type Status = 'loading' | 'signed-out' | 'locked' | 'ready' | 'offline';
-type Toast = { id: number; text: string; bad?: boolean };
+type Toast = { id: number; text: string; bad?: boolean; action?: { label: string; run: () => void } };
 const useVaultState = () => {
   const [status, setStatus] = useState<Status>('loading');
   const [me, setMe] = useState<Me | null>(null);
@@ -42,11 +42,12 @@ const useVaultState = () => {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const activeAt = useRef(Date.now());
 
-  const toast = useCallback((text: string, bad = false) => {
+  const dismiss = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), []);
+  const toast = useCallback((text: string, bad = false, action?: Toast['action']) => {
     const id = Date.now() + Math.random();
-    setToasts((list) => [...list.slice(-2), { id, text, bad }]);
-    setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), bad ? 7000 : 3500);
-  }, []);
+    setToasts((list) => [...list.slice(-2), { id, text, bad, action }]);
+    setTimeout(() => dismiss(id), action ? 9000 : bad ? 7000 : 3500);
+  }, [dismiss]);
 
   const clear = useCallback(() => { setKey(null); setItems([]); setEvents([]); setPrefs(DEFAULT_PREFS); setSyncedAt(null); forgetKey(); }, []);
   const signedOut = useCallback(() => { clear(); setMe(null); setHint(false); setStatus('signed-out'); }, [clear]);
@@ -188,8 +189,8 @@ const useVaultState = () => {
 
   const add = async (list: { kind: Kind; data: Data }[]) => {
     const { key } = need();
-    const sealed = await Promise.all(list.map(async (i) => ({ kind: i.kind, data: await c.seal(key, i.data, `item:${i.kind}`) })));
-    const { items: rows } = await api<{ items: RawItem[] }>('POST', '/vault/items', { items: sealed });
+    const sealed = await Promise.all(list.map(async (i) => ({ id: crypto.randomUUID(), kind: i.kind, data: await c.seal(key, i.data, `item:${i.kind}`) })));
+    const { items: rows } = await api<{ items: RawItem[] }>('POST', '/vault/items', { items: sealed }, true);
     const saved = rows.map((row, i) => ({ ...row, data: list[i].data }));
     setItems((current) => [...saved, ...current]);
     return saved;
@@ -207,7 +208,7 @@ const useVaultState = () => {
   const remove = async (item: Item) => { await api('DELETE', `/vault/items/${item.id}`); setItems((current) => current.filter((i) => i.id !== item.id)); };
   const putFile = async (id: string, file: File) => {
     const sealed = await c.sealBytes(need().key, new Uint8Array(await file.arrayBuffer()), `file:${id}`);
-    const { size } = await api<{ size: number }>('PUT', `/vault/items/${id}/file`, { file: sealed });
+    const { size } = await api<{ size: number }>('PUT', `/vault/items/${id}/file`, { file: sealed }, true);
     setItems((current) => current.map((i) => (i.id === id ? { ...i, fileSize: size } : i)));
   };
   const getFile = async (id: string) => c.openBytes(need().key, (await api<{ file: c.Sealed }>('GET', `/vault/items/${id}/file`)).file, `file:${id}`);
@@ -225,7 +226,7 @@ const useVaultState = () => {
   const unread = alerts.filter((a) => !prefs.read.includes(a.id));
 
   return {
-    status, me, items, unreadable, prefs, events, alerts, unread, syncedAt, syncError, toasts, toast, retry: start, lock,
+    status, me, items, unreadable, prefs, events, alerts, unread, syncedAt, syncError, toasts, toast, dismiss, retry: start, lock,
     sync: () => load(need().key), signUp, signIn, recover, unlock, signOut, changePassword, renewRecovery, startTwoStep, enableTwoStep,
     disableTwoStep, deleteAccount, savePrefs, add, edit, remove, putFile, getFile, share, openLabel,
   };

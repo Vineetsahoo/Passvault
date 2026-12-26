@@ -14,6 +14,7 @@ export const FIELDS: Record<Kind, FieldDef[]> = {
     { key: 'title', label: 'Name', required: true, placeholder: 'Email account' },
     { key: 'username', label: 'Username or email' },
     { key: 'password', label: 'Password', type: 'password', required: true },
+    { key: 'totp', label: 'Two-step setup key', type: 'code', hint: 'Optional. Scan the QR code a site shows when you turn on two-step sign-in, and PassVault makes the codes.' },
     { key: 'url', label: 'Website', type: 'url', placeholder: 'https://', half: true },
     { key: 'category', label: 'Category', options: PASSWORD_CATEGORIES, half: true },
     { key: 'expiresOn', label: 'Remind me to change it on', type: 'date' },
@@ -55,6 +56,6 @@ export const toPass = (item: Item): PassInfo => ({
   rows: ([['Holder', item.data.holder], ['Number', item.data.number], ['Valid until', item.data.expiresOn && formatDate(item.data.expiresOn)]] as [string, string | undefined][]).filter((r): r is [string, string] => Boolean(r[1])),
 });
 export const matches = (item: Item, query: string) => {
-  const { password: _, code: __, ...rest } = item.data;
+  const { password: _, code: __, totp: ___, history: ____, ...rest } = item.data;
   return Object.values(rest).some((v) => v?.toLowerCase().includes(query.trim().toLowerCase()));
 };

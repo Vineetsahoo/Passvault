@@ -10,7 +10,7 @@ export default defineConfig({
       workbox: { navigateFallbackDenylist: [/^\/api\//], globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
       manifest: {
         name: 'PassVault', short_name: 'PassVault', description: 'Passwords, passes and documents, encrypted on your device.',
-        start_url: '/dashboard', display: 'standalone', background_color: '#111111', theme_color: '#111111',
+        start_url: '/dashboard', display: 'standalone', background_color: '#100E0D', theme_color: '#100E0D',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

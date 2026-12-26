@@ -1,6 +1,6 @@
 // Runs against a real, empty Postgres named in DATABASE_URL (schema.sql applied).
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { after, test } from 'node:test';
 import { app } from '../src/app.js';
 import { close, query } from '../src/db.js';
@@ -154,4 +154,24 @@ test('deleting an account removes everything', async () => {
 test('contact form saves, and validates', async () => {
   assert.equal((await client().call('POST', '/public/contact', { name: 'A', email: 'nope', topic: 'Help', message: 'Hi' })).status, 400);
   assert.equal((await client().call('POST', '/public/contact', { name: 'A', email: 'a@b.co', topic: 'Help', message: 'Hi' })).status, 201);
+});
+test('adding the same item twice, as a retry would, saves it once', async () => {
+  const c = await signUp(), other = await signUp(), item = { id: randomUUID(), kind: 'pass', data: blob() };
+  const [a, b] = await Promise.all([c.call('POST', '/vault/items', { items: [item] }), c.call('POST', '/vault/items', { items: [item] })]);
+  assert.deepEqual([a.status, b.status, a.items[0].id, b.items[0].id], [201, 201, item.id, item.id]);
+  assert.equal((await c.call('GET', '/vault/items')).items.length, 1);
+  assert.equal((await c.call('GET', '/account/history')).events.filter((e) => e.type === 'item.added').length, 1);
+  assert.equal((await other.call('POST', '/vault/items', { items: [item] })).status, 409, 'another account cannot claim the id');
+  assert.equal((await other.call('GET', '/vault/items')).items.length, 0);
+});
+test('several items come back in the order they were sent', async () => {
+  const c = await signUp(), items = Array.from({ length: 5 }, () => ({ id: randomUUID(), kind: 'password', data: blob() }));
+  assert.deepEqual((await c.call('POST', '/vault/items', { items })).items.map((i) => i.id), items.map((i) => i.id));
+});
+test('the API survives the database dropping every connection', async () => {
+  const c = await signUp();
+  await query('select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()').catch(() => {});
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  const results = await Promise.all(Array.from({ length: 8 }, () => c.call('GET', '/account/me')));
+  assert.ok(results.every((r) => r.status === 200), JSON.stringify(results.map((r) => r.status)));
 });

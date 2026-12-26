@@ -4,17 +4,17 @@ export default {
   theme: {
     colors: {
       transparent: 'transparent', current: 'currentColor',
-      ink: '#111111',      // page
-      coal: '#1B1B1A',     // raised surface
-      rule: '#3A3A38',     // borders on dark
-      ash: '#A9A9A3',      // secondary text on dark
-      paper: '#F9F9F7',    // text on dark, ticket stock
-      card: '#E5E5E0',     // second ticket stock, borders on paper
-      lead: '#55554F',     // secondary text on paper
-      red: '#CC0000',      // fills
-      signal: '#FF5A4F',   // red text on dark (passes 4.5:1)
+      ink: '#100E0D',      // page
+      coal: '#1C1918',     // raised surface
+      rule: '#3D3734',     // borders on dark
+      ash: 'var(--hint)',      // secondary text on dark
+      paper: '#F1EADF',    // text on dark, ticket stock
+      card: '#DDD3C3',     // second ticket stock, borders on paper
+      lead: '#574E45',     // secondary text on paper
+      red: '#C4121A',      // fills
+      signal: 'var(--alarm)',   // red text on dark (passes 4.5:1)
     },
-    fontFamily: { sans: ['"Archivo Variable"', 'Arial', 'sans-serif'] },
+    fontFamily: { sans: ['"Archivo Variable"', 'Arial', 'sans-serif'], serif: ['"Newsreader Variable"', 'Georgia', 'serif'] },
     extend: { maxWidth: { page: '80rem' }, screens: { xs: '420px' } },
   },
 };

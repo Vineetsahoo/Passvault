@@ -4,22 +4,26 @@ import { ApiError } from '../lib/api.ts';
 import { download } from '../lib/csv.ts';
 import { strength, STRENGTH } from '../lib/passwords.ts';
 import { useVault } from '../lib/store.tsx';
-import { PassCard } from '../PassCard.tsx';
+import Keeper from '../site/Keeper.tsx';
 import { Field, Form, Logo } from '../ui.tsx';
 
-const Shell = ({ title, intro, children, foot }: { title: string; intro: ReactNode; children: ReactNode; foot?: ReactNode }) => (
-  <div className="on-dark grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
+const Shell = ({ title, intro, children, foot }: { title: string; intro: ReactNode; children: ReactNode; foot?: ReactNode }) => {
+  const [shut, setShut] = useState(false);
+  // The Keeper looks away while a password field has focus.
+  const watch = (e: React.FocusEvent) => setShut((e.target as HTMLInputElement).type === 'password');
+  return (
+  <div className="on-dark grid min-h-dvh content-start lg:grid-cols-[1fr_1.1fr] lg:content-stretch" onFocus={watch} onBlur={() => setShut(false)}>
     <main className="flex flex-col px-5 py-6 sm:px-10">
       <Link to="/" aria-label="PassVault home" className="self-start"><Logo /></Link>
-      <div className="mx-auto my-auto w-full max-w-md py-12"><h1 className="display text-4xl sm:text-5xl">{title}</h1><p className="mb-8 mt-4 text-ash">{intro}</p>{children}{foot && <p className="mt-8 text-ash">{foot}</p>}</div>
+      <div className="mx-auto my-auto w-full max-w-md py-8 lg:py-12"><h1 className="display text-7xl sm:text-8xl">{title}</h1><p className="mb-8 mt-4 text-ash">{intro}</p>{children}{foot && <p className="mt-8 text-ash">{foot}</p>}</div>
     </main>
-    <aside className="relative hidden overflow-hidden bg-red lg:block" aria-hidden="true">
-      <div className="halftone absolute inset-0 text-ink opacity-25" />
-      <PassCard className="!absolute left-1/2 top-1/2 w-72 -translate-x-[85%] -translate-y-[58%] -rotate-12" pass={{ type: 'Membership', title: 'City Library', tone: 'ink', rows: [['Holder', 'You']], code: 'https://passvault' }} />
-      <PassCard className="!absolute left-1/2 top-1/2 w-72 -translate-x-[25%] -translate-y-[45%] rotate-6" pass={{ type: 'Admit one', title: 'Your vault', rows: [['Holder', 'You'], ['Valid until', 'You say so']], code: 'https://passvault' }} />
+    <aside className="grain relative order-first h-52 overflow-hidden bg-red lg:order-none lg:h-auto" aria-hidden="true">
+      <div className="halftone absolute inset-x-0 bottom-0 h-1/2 text-ink opacity-25" />
+      <Keeper shut={shut} className="absolute left-1/2 -top-[5.500rem] w-72 -translate-x-1/2 lg:-bottom-[4%] lg:top-auto lg:h-[min(92%,56rem)] lg:w-auto" />
     </aside>
   </div>
-);
+  );
+};
 
 export function NewPassword({ value, onChange, label = 'Master password' }: { value: string; onChange: (v: string) => void; label?: string }) {
   const [again, setAgain] = useState(''), level = strength(value);

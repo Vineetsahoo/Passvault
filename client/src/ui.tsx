@@ -1,15 +1,12 @@
-import { X } from 'lucide-react';
+import { Glyph, Tile, type TileName } from './icons.tsx';
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { message } from './lib/api.ts';
 
 export const Logo = ({ className = '' }: { className?: string }) => (
   <span className={`inline-flex items-center gap-2.5 ${className}`}>
-    <svg viewBox="12 16 40 32" className="h-6 w-auto" aria-hidden="true">
-      <path fill="currentColor" d="M12 16h40v11a5 5 0 0 0 0 10v11H12V37a5 5 0 0 0 0-10z" />
-      <path fill="#C00" d="M28 24h8v8h-2v9h-4v-9h-2z" />
-    </svg>
-    <span className="title text-xl">PassVault</span>
+    <svg viewBox="9 17 46 30" className="h-7 w-auto" aria-hidden="true"><path fill="#C4121A" d="M9 18h46v9a5 5 0 0 0 0 10v9H9v-9a5 5 0 0 0 0-10z" /><g className="pv-eyes"><path fill="#F1EADF" d="M23.500 25a4.600 4.600 0 0 1 2.400 8.500l1.600 6h-8l1.600-6a4.600 4.600 0 0 1 2.400-8.500zM40.500 25a4.600 4.600 0 0 1 2.400 8.500l1.600 6h-8l1.600-6a4.600 4.600 0 0 1 2.400-8.500z" /></g></svg>
+    <span className="display text-[1.900rem] leading-none">PassVault</span>
   </span>
 );
 
@@ -60,7 +57,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
     <dialog ref={ref} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} onMouseDown={(e) => { if (e.target === ref.current) onClose(); }}
       className={`rise on-dark m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto border-2 border-paper bg-coal p-0 text-paper backdrop:bg-ink/80 sm:m-auto ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}>
       <div className="p-5 sm:p-7">
-        <div className="mb-5 flex items-start justify-between gap-4"><h2 className="title text-2xl">{title}</h2><button type="button" className="icon-btn -mr-2 -mt-2" onClick={onClose} aria-label="Close"><X size={20} /></button></div>
+        <div className="mb-5 flex items-start justify-between gap-4"><h2 className="title text-2xl">{title}</h2><button type="button" className="icon-btn -mr-2 -mt-2" onClick={onClose} aria-label="Close"><Glyph name="close" size={20} /></button></div>
         {children}
       </div>
     </dialog>
@@ -91,8 +88,8 @@ export const Switch = ({ on, onChange, label, hint }: { on: boolean; onChange: (
   </button>
 );
 
-export const Empty = ({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) => (
-  <div className="border-2 border-dashed border-rule px-6 py-12 text-center"><h2 className="title text-xl">{title}</h2><p className="mx-auto mt-2 max-w-md text-ash">{children}</p>{action && <div className="mt-6">{action}</div>}</div>
+export const Empty = ({ title, children, action, icon = 'pass' }: { icon?: TileName; title: string; children: ReactNode; action?: ReactNode }) => (
+  <div className="border-2 border-dashed border-rule px-6 py-12 text-center"><Tile name={icon} className="mx-auto mb-5 h-24 w-24" /><h2 className="display text-4xl">{title}</h2><p className="mx-auto mt-2 max-w-md text-ash">{children}</p>{action && <div className="mt-6">{action}</div>}</div>
 );
 
 /** Asks again in place before doing something that can't be undone. */

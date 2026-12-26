@@ -2,6 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
+:root { --out: cubic-bezier(0.23, 1, 0.32, 1); --inout: cubic-bezier(0.77, 0, 0.175, 1); }
+
 @layer base {
   html { @apply bg-ink text-paper antialiased; scroll-padding-top: 6rem; }
   body { @apply font-sans text-[1.0625rem] leading-relaxed; overflow-x: clip; }
@@ -9,26 +11,31 @@
   p { text-wrap: pretty; }
   :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
   ::selection { @apply bg-red text-paper; }
-  button { -webkit-tap-highlight-color: transparent; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  img { max-width: none; }
   input[type='date'], input[type='search'] { appearance: none; min-height: 3rem; }
   .on-dark input[type='date'], .on-dark select { color-scheme: dark; }
 }
 
 @layer components {
-  /* Archivo's width axis does the display work: very wide and heavy, like poster wood type. */
-  .display { font-stretch: 125%; font-weight: 850; letter-spacing: -0.035em; line-height: 0.95; }
-  .title { font-stretch: 112%; font-weight: 750; letter-spacing: -0.015em; line-height: 1.12; }
+  /* One typeface, two voices: poster-condensed for headlines, normal width for reading. */
+  .display { font-stretch: 62%; font-weight: 900; text-transform: uppercase; letter-spacing: -0.018em; word-spacing: 0.1em; line-height: 0.84; }
+  .title { font-stretch: 82%; font-weight: 800; letter-spacing: -0.015em; line-height: 1.08; }
+  .lead { @apply font-serif; font-size: 1.22em; line-height: 1.38; letter-spacing: -0.005em; }
   .page { @apply mx-auto w-full max-w-page px-5 sm:px-8; }
-  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 px-5 text-base font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 px-5 text-base font-bold disabled:cursor-not-allowed disabled:opacity-50; transition: transform 160ms var(--out), background-color 160ms, color 160ms; }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
   .btn-red { @apply bg-red text-paper hover:bg-paper hover:text-ink; }
-  .btn-paper { @apply bg-paper text-ink hover:bg-red hover:text-paper; }
+  .on-paper .btn-red { @apply hover:bg-ink hover:text-paper; }
+  .btn-paper { @apply bg-paper text-ink hover:bg-ink hover:text-paper; }
   .btn-ink { @apply bg-ink text-paper hover:bg-red; }
   .btn-line { @apply border-2 border-current hover:bg-paper hover:text-ink; }
   .btn-line-ink { @apply border-2 border-ink text-ink hover:bg-ink hover:text-paper; }
   .btn-small { @apply min-h-11 px-3.5 text-sm; }
-  .icon-btn { @apply grid h-11 w-11 shrink-0 place-items-center transition-colors hover:bg-rule; }
+  .icon-btn { @apply grid h-11 w-11 shrink-0 place-items-center hover:bg-rule; transition: transform 160ms var(--out), background-color 160ms; }
+  .icon-btn:active { transform: scale(0.94); }
   .field { @apply block w-full border-2 border-rule bg-ink px-3.5 py-2.5 text-base text-paper placeholder:text-ash focus:border-paper focus:outline-none; }
-  .field-paper { @apply border-ink bg-paper text-ink placeholder:text-lead focus:border-red; }
+  .field-paper { @apply border-ink bg-transparent text-ink placeholder:text-lead focus:border-red; }
   .link { @apply underline decoration-2 underline-offset-4 hover:decoration-red; }
   .panel { @apply border border-rule bg-coal; }
 }
@@ -41,9 +48,36 @@
 }
 .tear { position: absolute; left: 1.1rem; right: 1.1rem; top: var(--tear); border-top: 2px dashed currentColor; opacity: 0.35; }
 
-/* Halftone: the one retro print texture. */
+/* Print texture. Sits under content, over the flat colour. */
+.grain { position: relative; isolation: isolate; }
+.grain::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url(/art/grain.webp) 0 0 / 256px; pointer-events: none; }
 .halftone { background-image: radial-gradient(circle, currentColor 1.1px, transparent 1.3px); background-size: 7px 7px; }
+.filled { background: url(/art/field.webp) center / cover; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.shade { filter: drop-shadow(0 1.6rem 1.4rem rgb(16 14 13 / 0.42)); }
+
+/* Grainy print gradient: ink through red to paper. */
+.ember { background: radial-gradient(120% 90% at 78% 108%, #F1EADF 0%, #FF7A6A 14%, #C4121A 36%, #5C0A0E 62%, #100E0D 86%); }
+.ember-top { background: linear-gradient(180deg, #C4121A 0%, #7E0C12 34%, #2A0A0B 70%, #100E0D 100%); }
+
+/* Colours chosen for dark grounds switch when they land on a light one, and back again on a dark panel. */
+:root { --hint: #B3A99C; --alarm: #FF6A5C; }
+:is(.on-paper, .bg-card, .bg-paper) { --hint: #574E45; --alarm: #C4121A; }
+:is(.bg-ink, .bg-coal, .panel, .on-dark) { --hint: #B3A99C; --alarm: #FF6A5C; }
+.bg-red { --hint: #F1EADF; --alarm: #F1EADF; }
+
+/* The icon family blinks when you point at it. */
+.pv-eyes { transform-box: fill-box; transform-origin: center; }
+@media (hover: hover) and (pointer: fine) {
+  :is(a, button, li):hover > .pv-tile .pv-eyes, :is(a, button):hover .pv-tile .pv-eyes, .pv-tile:hover .pv-eyes { animation: blink 340ms var(--inout); }
+}
+@keyframes blink { 50% { transform: scaleY(0.08); } }
+
+@keyframes slide { to { transform: translateX(-50%); } }
+.slide { animation: slide var(--time, 48s) linear infinite; }
+.slide.back { animation-direction: reverse; }
 
 @keyframes rise { from { transform: translateY(1rem); opacity: 0; } }
-.rise { animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+.rise { animation: rise 0.22s var(--out); }
+@keyframes drop { from { transform: translateY(-0.5rem); opacity: 0; } }
+.drop { animation: drop 0.2s var(--out); }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition-property: color, background-color, opacity !important; } }

@@ -1,11 +1,12 @@
+import { Glyph } from '../icons.tsx';
 import { QRCodeSVG } from 'qrcode.react';
-import { Copy, Dices, Download, Eye, EyeOff, ScanLine } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { ago, expiryText, formatDate, today } from '../lib/dates.ts';
 import { download } from '../lib/csv.ts';
 import { generatePassword, STRENGTH, strength } from '../lib/passwords.ts';
 import { useVault } from '../lib/store.tsx';
-import type { Data, Item, Kind } from '../lib/types.ts';
+import { parseTotp, totpCode } from '../lib/totp.ts';
+import type { Data, Item, Kind, OldPassword } from '../lib/types.ts';
 import { PassCard } from '../PassCard.tsx';
 import { Confirm, Field, Form, Modal, PlainInput, Select, Switch, TextArea } from '../ui.tsx';
 import { FIELDS, NOUN, TONE_NAMES, toPass, type FieldDef } from './fields.ts';
@@ -27,8 +28,8 @@ function PasswordInput({ value, onChange, required }: { value: string; onChange:
     <div className="grid gap-2">
       <div className="flex gap-2">
         <div className="min-w-0 flex-1"><PlainInput type={show ? 'text' : 'password'} value={value} required={required} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => onChange(e.target.value)} /></div>
-        <button type="button" className="icon-btn border-2 border-rule" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button>
-        <button type="button" className="icon-btn border-2 border-rule" onClick={() => { setOpen(true); make(); }} aria-label="Generate a password"><Dices size={18} /></button>
+        <button type="button" className="icon-btn border-2 border-rule" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? <Glyph name="eyeOff" size={18} /> : <Glyph name="eye" size={18} />}</button>
+        <button type="button" className="icon-btn border-2 border-rule" onClick={() => { setOpen(true); make(); }} aria-label="Generate a password"><Glyph name="dice" size={18} /></button>
       </div>
       {value && <StrengthBar password={value} />}
       {open && (
@@ -46,12 +47,13 @@ function CodeInput({ value, onChange }: { value: string; onChange: (v: string) =
   return (
     <div className="grid gap-2">
       <div className="flex gap-2"><div className="min-w-0 flex-1"><PlainInput value={value} maxLength={2000} onChange={(e) => onChange(e.target.value)} /></div>
-        <button type="button" className="btn btn-line btn-small" onClick={() => setScanning(!scanning)}><ScanLine size={18} />{scanning ? 'Stop' : 'Scan'}</button></div>
+        <button type="button" className="btn btn-line btn-small" onClick={() => setScanning(!scanning)}><Glyph name="scan" size={18} />{scanning ? 'Stop' : 'Scan'}</button></div>
       {scanning && <Suspense fallback={<p>Loading the scanner…</p>}><Scanner onCode={(code) => { onChange(code); setScanning(false); }} /></Suspense>}
     </div>
   );
 }
 
+const oldPasswords = (data: Data): OldPassword[] => { try { return JSON.parse(data.history ?? '[]'); } catch { return []; } };
 const MAX_FILE = 2 * 1024 * 1024;
 export function ItemForm({ kind, item, onDone }: { kind: Kind; item?: Item; onDone: () => void }) {
   const vault = useVault();
@@ -64,7 +66,11 @@ export function ItemForm({ kind, item, onDone }: { kind: Kind; item?: Item; onDo
     if (!next.title) throw new Error('Give it a name.');
     if (next.url && !/^https?:\/\//i.test(next.url)) next.url = `https://${next.url}`;
     for (const f of FIELDS[kind]) if (f.options && !next[f.key]) next[f.key] = f.options[0];
-    if (kind === 'password' && next.password !== item?.data.password) next.changedAt = new Date().toISOString();
+    if (next.totp && !parseTotp(next.totp)) throw new Error('That two-step setup key is not valid. Copy it again, or scan the QR code.');
+    if (kind === 'password' && next.password !== item?.data.password) {
+      next.changedAt = new Date().toISOString();
+      if (item?.data.password) next.history = JSON.stringify([{ value: item.data.password, until: next.changedAt }, ...oldPasswords(item.data)].slice(0, 5));
+    }
     if (file) Object.assign(next, { fileName: file.name, mime: file.type });
     const id = item ? (await vault.edit(item, next), item.id) : (await vault.add([{ kind, data: next }]))[0].id;
     if (file) {
@@ -97,17 +103,45 @@ export function ItemForm({ kind, item, onDone }: { kind: Kind; item?: Item; onDo
   );
 }
 
-export function CopyButton({ value, what, className = 'icon-btn' }: { value: string; what: string; className?: string }) {
+let clearing = 0;
+/** Copies text. Secrets are wiped from the clipboard after 30 seconds, if the browser lets us. */
+export function useCopy() {
   const { toast } = useVault();
-  return <button type="button" className={className} aria-label={`Copy ${what}`} onClick={async () => { try { await navigator.clipboard.writeText(value); toast(`${what[0].toUpperCase()}${what.slice(1)} copied`); } catch { toast('Copying is blocked in this browser. Select the text and copy it by hand.', true); } }}><Copy size={18} /></button>;
+  return async (value: string, what: string, secret = false) => {
+    try { await navigator.clipboard.writeText(value); } catch { return toast('Copying is blocked in this browser. Select the text and copy it by hand.', true); }
+    clearTimeout(clearing);
+    if (secret) clearing = window.setTimeout(() => navigator.clipboard.writeText('').catch(() => { /* the tab is in the background */ }), 30_000);
+    toast(`${what[0].toUpperCase()}${what.slice(1)} copied${secret ? '. It clears in 30 seconds' : ''}`);
+  };
+}
+export function CopyButton({ value, what, secret, className = 'icon-btn' }: { value: string; what: string; secret?: boolean; className?: string }) {
+  const copy = useCopy();
+  return <button type="button" className={className} aria-label={`Copy ${what}`} onClick={() => copy(value, what, secret)}><Glyph name="copy" size={18} /></button>;
+}
+
+/** The current two-step code, with a bar that runs down to the next one. */
+export function LiveCode({ setup }: { setup: string }) {
+  const totp = useMemo(() => parseTotp(setup), [setup]), [code, setCode] = useState(''), [left, setLeft] = useState(1);
+  useEffect(() => {
+    if (!totp) return;
+    let step = -1;
+    const tick = () => { const s = Date.now() / 1000, n = Math.floor(s / totp.period); setLeft(1 - (s % totp.period) / totp.period); if (n !== step) { step = n; totpCode(totp).then(setCode); } };
+    tick(); const timer = setInterval(tick, 500);
+    return () => clearInterval(timer);
+  }, [totp]);
+  if (!totp) return null;
+  return (
+    <div className="grain mb-4 bg-red p-4 text-paper"><div className="flex items-center justify-between gap-3"><div><p className="text-sm font-semibold">Two-step code</p><p className="display text-6xl tabular-nums" aria-label={code.split('').join(' ')}>{code.slice(0, code.length / 2)} {code.slice(code.length / 2)}</p></div><CopyButton value={code} what="code" secret className="icon-btn border-2 border-paper hover:bg-ink" /></div>
+      <div className="mt-2 h-1.5 bg-ink/40"><div className="h-full origin-left bg-paper transition-transform duration-500 ease-linear" style={{ transform: `scaleX(${left})` }} /></div></div>
+  );
 }
 
 const HOURS: [string, number][] = [['1 hour', 1], ['1 day', 24], ['7 days', 168], ['30 days', 720]];
-const SECRET = new Set(['password', 'code']);
+const SECRET = new Set(['password', 'code', 'totp']);
 function ShareForm({ item, onBack }: { item: Item; onBack: () => void }) {
   const vault = useVault();
   const available = FIELDS[item.kind].filter((f) => f.key !== 'title' && f.key !== 'tone' && f.type !== 'file' && item.data[f.key]);
-  const [picked, setPicked] = useState(available.filter((f) => f.key !== 'notes').map((f) => f.key));
+  const [picked, setPicked] = useState(available.filter((f) => f.key !== 'notes' && f.key !== 'totp').map((f) => f.key));
   const [views, setViews] = useState('1'), [hours, setHours] = useState('24'), [link, setLink] = useState('');
   if (link) return (
     <div className="grid gap-4">
@@ -130,14 +164,14 @@ function ShareForm({ item, onBack }: { item: Item; onBack: () => void }) {
 }
 
 function Row({ field, value }: { field: FieldDef; value: string }) {
-  const hidden = field.key === 'password', [show, setShow] = useState(!hidden);
+  const hidden = field.key === 'password' || field.key === 'totp', [show, setShow] = useState(!hidden);
   return (
     <div className="flex items-center justify-between gap-3 border-b border-rule py-2">
       <div className="min-w-0"><dt className="text-sm text-ash">{field.label}</dt>
         <dd className="whitespace-pre-wrap break-words font-semibold">{!show ? '••••••••••••' : field.type === 'date' ? (field.key === 'expiresOn' ? `${formatDate(value)} (${expiryText(value).toLowerCase()})` : formatDate(value)) : field.type === 'url' && /^https?:\/\//i.test(value) ? <a className="link" href={value} target="_blank" rel="noreferrer">{value.replace(/^https?:\/\//, '')}</a> : value}</dd></div>
       <div className="flex shrink-0">
-        {hidden && <button type="button" className="icon-btn" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button>}
-        {(SECRET.has(field.key) || ['username', 'number', 'url'].includes(field.key)) && <CopyButton value={value} what={field.label.toLowerCase()} />}
+        {hidden && <button type="button" className="icon-btn" onClick={() => setShow(!show)} aria-label={`${show ? 'Hide' : 'Show'} ${field.label.toLowerCase()}`}>{show ? <Glyph name="eyeOff" size={18} /> : <Glyph name="eye" size={18} />}</button>}
+        {(SECRET.has(field.key) || ['username', 'number', 'url'].includes(field.key)) && <CopyButton value={value} what={field.label.toLowerCase()} secret={hidden} />}
       </div>
     </div>
   );
@@ -164,14 +198,18 @@ export function ItemDialog({ item, onClose }: { item: Item; onClose: () => void 
           {live.kind === 'pass' && <div><PassCard pass={toPass(live)} className="mx-auto w-full max-w-[17rem]" />{data.code && <BigCode code={data.code} />}</div>}
           <div>
             {url && <img src={url} alt={data.fileName} className="mb-4 max-h-80 w-full bg-ink object-contain" />}
+            {data.totp && <LiveCode setup={data.totp} />}
             <dl>{FIELDS[live.kind].filter((f) => !['title', 'tone', 'file'].includes(f.key) && data[f.key]).map((f) => <Row key={f.key} field={f} value={data[f.key]!} />)}</dl>
             {live.kind === 'password' && data.password && <div className="mt-4"><StrengthBar password={data.password} /></div>}
-            {live.fileSize ? <div className="mt-4 flex flex-wrap gap-3">{data.mime?.startsWith('image/') && data.mime !== 'image/svg+xml' && !url && <button className="btn btn-line btn-small" onClick={() => openFile(false)}><Eye size={18} />Show picture</button>}<button className="btn btn-line btn-small" onClick={() => openFile(true)}><Download size={18} />Download file</button></div> : null}
+            {live.kind === 'password' && oldPasswords(data).length > 0 && <details className="mt-4 border border-rule"><summary className="flex min-h-11 cursor-pointer items-center px-3 font-semibold">Earlier passwords ({oldPasswords(data).length})</summary><ul className="px-3 pb-2">{oldPasswords(data).map((o) => <li key={o.until} className="flex items-center justify-between gap-3 border-t border-rule py-1"><span className="min-w-0"><span className="block break-all font-semibold">{o.value}</span><span className="text-sm text-ash">Used until {formatDate(o.until)}</span></span><CopyButton value={o.value} what="earlier password" secret /></li>)}</ul></details>}
+            {live.fileSize ? <div className="mt-4 flex flex-wrap gap-3">{data.mime?.startsWith('image/') && data.mime !== 'image/svg+xml' && !url && <button className="btn btn-line btn-small" onClick={() => openFile(false)}><Glyph name="eye" size={18} />Show picture</button>}<button className="btn btn-line btn-small" onClick={() => openFile(true)}><Glyph name="download" size={18} />Download file</button></div> : null}
             <p className="mt-4 text-sm text-ash">Updated {ago(live.updatedAt)}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <button className="btn btn-red btn-small" onClick={() => setMode('edit')}>Edit</button>
+              {live.kind !== 'transaction' && <button className="btn btn-line btn-small" aria-pressed={data.pinned === '1'} onClick={() => vault.edit(live, { ...data, pinned: data.pinned === '1' ? '' : '1' }, true).then(() => vault.toast(data.pinned === '1' ? 'Removed from the top' : 'Kept at the top'), (e) => vault.toast(message(e), true))}>{data.pinned === '1' ? 'Unpin' : 'Pin'}</button>}
               {live.kind !== 'transaction' && <button className="btn btn-line btn-small" onClick={() => setMode('share')}>Share</button>}
-              <Confirm question={`Delete ${data.title}?`} action="Delete" onConfirm={async () => { await vault.remove(live); vault.toast('Deleted'); onClose(); }}>Delete</Confirm>
+              {live.fileSize ? <Confirm question={`Delete ${data.title} and its file?`} action="Delete" onConfirm={async () => { await vault.remove(live); vault.toast('Deleted'); onClose(); }}>Delete</Confirm>
+                : <button className="btn btn-line btn-small" onClick={() => { onClose(); vault.remove(live).then(() => vault.toast(`${data.title} deleted`, false, { label: 'Undo', run: () => vault.add([{ kind: live.kind, data }]).then(() => vault.toast('Restored'), (e) => vault.toast(message(e), true)) }), (e) => vault.toast(message(e), true)); }}>Delete</button>}
             </div>
           </div>
         </div>
@@ -185,7 +223,7 @@ function BigCode({ code }: { code: string }) {
   return (
     <>
       <button className="btn btn-paper btn-small mt-4 w-full" onClick={() => setOpen(true)}>Show code full size</button>
-      {open && <button className="fixed inset-0 z-50 grid place-items-center bg-paper p-6 text-ink" onClick={() => setOpen(false)} aria-label="Close the code"><span className="w-full max-w-md"><QRCodeSVG value={code} level="M" className="h-auto w-full" bgColor="#F9F9F7" fgColor="#111111" /><span className="mt-6 block break-all text-lg font-bold">{code}</span><span className="mt-2 block text-lead">Tap anywhere to close</span></span></button>}
+      {open && <button className="fixed inset-0 z-50 grid place-items-center bg-paper p-6 text-ink" onClick={() => setOpen(false)} aria-label="Close the code"><span className="w-full max-w-md"><QRCodeSVG value={code} level="M" className="h-auto w-full" bgColor="#F1EADF" fgColor="#100E0D" /><span className="mt-6 block break-all text-lg font-bold">{code}</span><span className="mt-2 block text-lead">Tap anywhere to close</span></span></button>}
     </>
   );
 }

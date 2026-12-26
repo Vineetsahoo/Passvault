@@ -4,6 +4,7 @@ import * as c from './crypto.ts';
 import { parseCsv, toCsv } from './csv.ts';
 import { generatePassword, strength } from './passwords.ts';
 import { buildAlerts, passwordHealth } from './alerts.ts';
+import { parseTotp, totpCode } from './totp.ts';
 import { DEFAULT_PREFS, type Item } from './types.ts';
 
 test('vault key survives wrap by password and by recovery code; wrong secrets fail', async () => {
@@ -43,4 +44,11 @@ test('health and alerts', () => {
   const health = passwordHealth(items);
   assert.deepEqual([health.weak.length, health.reused.length, health.score], [1, 2, 25]);
   assert.deepEqual(buildAlerts(items, [], DEFAULT_PREFS).map((a) => a.group), ['expiry', 'security', 'security']);
+});
+test('stored two-step codes match RFC 6238 and accept what sites print', async () => {
+  const key = parseTotp('GEZD GNBV GY3T QOJQ GEZD GNBV GY3T QOJQ')!;
+  assert.equal(await totpCode(key, 59_000), '287082');
+  const full = parseTotp('otpauth://totp/Site:me?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&digits=8&period=30')!;
+  assert.equal(await totpCode(full, 1111111109_000), '07081804');
+  for (const bad of ['', 'hello', 'otpauth://totp/x', '0189!!']) assert.equal(parseTotp(bad), null, bad);
 });

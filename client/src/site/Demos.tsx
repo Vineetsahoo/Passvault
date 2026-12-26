@@ -1,4 +1,4 @@
-import { Check, Laptop, RotateCcw, Smartphone, X } from 'lucide-react';
+import { Glyph } from '../icons.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { importShareKey, newShareKey, seal } from '../lib/crypto.ts';
 import { PassCard } from '../PassCard.tsx';
@@ -59,8 +59,8 @@ export function DeviceDemo() {
   useEffect(() => { if (note === there) return; setMoving(true); const t = setTimeout(() => { setThere(note); setMoving(false); }, 700); return () => clearTimeout(t); }, [note, there]);
   return (
     <div className="grid items-center gap-4 sm:grid-cols-[1.4fr_1fr]">
-      <label className="block border-2 border-paper p-4"><span className="flex items-center gap-2 text-sm font-semibold"><Laptop size={18} />Your laptop</span><input value={note} maxLength={40} onChange={(e) => setNote(e.target.value)} className="title mt-4 w-full border-b-2 border-rule bg-transparent py-2 text-xl focus:border-red focus:outline-none" /></label>
-      <div className="border-2 border-paper p-4"><p className="flex items-center gap-2 text-sm font-semibold"><Smartphone size={18} />Your phone</p><p className="title mt-4 min-h-[3rem] break-words py-2 text-xl" aria-live="polite">{moving ? <span className="halftone block h-6 w-full text-ash" aria-label="Syncing" /> : there || '…'}</p></div>
+      <label className="block border-2 border-paper p-4"><span className="flex items-center gap-2 text-sm font-semibold"><Glyph name="laptop" size={18} />Your laptop</span><input value={note} maxLength={40} onChange={(e) => setNote(e.target.value)} className="title mt-4 w-full border-b-2 border-rule bg-transparent py-2 text-xl focus:border-red focus:outline-none" /></label>
+      <div className="border-2 border-paper p-4"><p className="flex items-center gap-2 text-sm font-semibold"><Glyph name="phone" size={18} />Your phone</p><p className="title mt-4 min-h-[3rem] break-words py-2 text-xl" aria-live="polite">{moving ? <span className="halftone block h-6 w-full text-ash" aria-label="Syncing" /> : there || '…'}</p></div>
     </div>
   );
 }
@@ -70,8 +70,8 @@ export function RestoreDemo() {
   const [items, setItems] = useState(start);
   return (
     <div>
-      <ul className="min-h-[9.25rem] border-t border-rule">{items.map((i) => <li key={i} className="flex items-center justify-between border-b border-rule"><span className="font-semibold">{i}</span><button className="icon-btn" aria-label={`Delete ${i}`} onClick={() => setItems(items.filter((x) => x !== i))}><X size={18} /></button></li>)}{!items.length && <li className="py-3 text-ash">Everything is gone. Or is it?</li>}</ul>
-      <button className="btn btn-paper btn-small mt-4" onClick={() => setItems(start)} disabled={items.length === 3}>{items.length === 3 ? <><Check size={18} />Backed up</> : <><RotateCcw size={18} />Restore yesterday's backup</>}</button>
+      <ul className="min-h-[9.25rem] border-t border-rule">{items.map((i) => <li key={i} className="flex items-center justify-between border-b border-rule"><span className="font-semibold">{i}</span><button className="icon-btn" aria-label={`Delete ${i}`} onClick={() => setItems(items.filter((x) => x !== i))}><Glyph name="close" size={18} /></button></li>)}{!items.length && <li className="py-3 text-ash">Everything is gone. Or is it?</li>}</ul>
+      <button className="btn btn-paper btn-small mt-4" onClick={() => setItems(start)} disabled={items.length === 3}>{items.length === 3 ? <><Glyph name="check" size={18} />Backed up</> : <><Glyph name="undo" size={18} />Restore yesterday's backup</>}</button>
     </div>
   );
 }

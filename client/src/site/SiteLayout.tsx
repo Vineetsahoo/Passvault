@@ -1,12 +1,15 @@
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { Glyph, Tile, type TileName } from '../icons.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { hasSession } from '../lib/store.tsx';
 import { Logo } from '../ui.tsx';
 import { FEATURES } from './content.ts';
+import { LOOKS } from './Posters.tsx';
+import { ScrollTrigger } from './Motion.tsx';
 
 const MORE: [string, string, string][] = [['/about', 'About', 'Why this exists'], ['/blog', 'Blog', 'Short guides on staying secure'], ['/faq', 'Questions', 'Answers before you ask'], ['/contact', 'Contact', 'Send us a message'], ['/download', 'Get the app', 'Add it to your home screen'], ['/security', 'Security', 'How the encryption works']];
 const PRODUCT = FEATURES.map((f): [string, string, string] => [`/features/${f.slug}`, f.name, f.short]);
+const ICON: Record<string, TileName> = { ...Object.fromEntries(FEATURES.map((f) => [`/features/${f.slug}`, LOOKS[f.slug].icon])), '/about': 'home', '/blog': 'document', '/faq': 'password', '/contact': 'sharing', '/download': 'devices', '/security': 'monitoring' };
 
 function Dropdown({ name, links, all }: { name: string; links: [string, string, string][]; all?: [string, string] }) {
   const [open, setOpen] = useState(false), ref = useRef<HTMLDivElement>(null), { pathname } = useLocation();
@@ -19,8 +22,8 @@ function Dropdown({ name, links, all }: { name: string; links: [string, string, 
   }, [open]);
   return (
     <div ref={ref} onBlur={(e) => { if (e.relatedTarget && !ref.current?.contains(e.relatedTarget)) setOpen(false); }}>
-      <button className="flex min-h-11 items-center gap-1.5 px-3 font-semibold hover:text-signal" aria-expanded={open} onClick={() => setOpen(!open)}>{name}<ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} /></button>
-      {open && <div className="rise absolute left-0 right-0 top-full border-y-2 border-ink bg-paper text-ink"><div className="page py-6"><ul className="grid grid-cols-3 gap-x-6">{links.map(([to, title, text]) => <li key={to}><Link to={to} className="group block border-b border-card py-4"><span className="title block text-xl group-hover:text-red">{title}</span><span className="text-lead">{text}</span></Link></li>)}</ul>{all && <Link to={all[0]} className="link mt-5 inline-block font-semibold">{all[1]}</Link>}</div></div>}
+      <button className="flex min-h-11 items-center gap-1.5 px-3 font-semibold hover:text-signal" aria-expanded={open} onClick={() => setOpen(!open)}>{name}<Glyph name="down" size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} /></button>
+      {open && <div className="drop grain on-paper !absolute left-0 right-0 top-full border-b-4 border-red bg-paper text-ink"><div className="page py-6"><ul className="grid grid-cols-3 gap-x-6">{links.map(([to, title, text]) => <li key={to}><Link to={to} className="group flex items-center gap-4 py-3"><Tile name={ICON[to]} className="h-14 w-14" /><span><span className="display block text-3xl group-hover:text-red">{title}</span><span className="font-serif text-lg leading-tight text-lead">{text}</span></span></Link></li>)}</ul>{all && <Link to={all[0]} className="link mt-5 inline-block font-semibold">{all[1]}</Link>}</div></div>}
     </div>
   );
 }
@@ -30,7 +33,7 @@ function Navbar() {
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [open]);
   const flat = 'flex min-h-11 items-center px-3 font-semibold hover:text-signal';
-  const group = (title: string, links: [string, string, ...string[]][]) => <div><p className="mb-1 text-sm text-ash">{title}</p><ul className="grid grid-cols-2 gap-x-5">{links.map(([to, name]) => <li key={to}><Link to={to} className="flex min-h-11 items-center border-b border-rule font-semibold">{name}</Link></li>)}</ul></div>;
+  const group = (title: string, links: [string, string, ...string[]][]) => <div><p className="mb-1 text-sm text-ash">{title}</p><ul className="grid grid-cols-2 gap-x-5">{links.map(([to, name]) => <li key={to}><Link to={to} className="flex min-h-14 items-center gap-3 font-semibold">{ICON[to] && <Tile name={ICON[to]} className="h-10 w-10" />}{name}</Link></li>)}</ul></div>;
   return (
     <header className="sticky top-0 z-40 border-b border-rule bg-ink">
       <div className="page flex h-16 items-center justify-between gap-4">
@@ -43,7 +46,7 @@ function Navbar() {
         </nav>
         <div className="flex items-center gap-2">
           {session ? <Link className="btn btn-red btn-small" to="/dashboard">Open vault</Link> : <><Link className="btn btn-small hidden hover:text-signal sm:inline-flex" to="/signin">Sign in</Link><Link className="btn btn-red btn-small" to="/signup">Create vault</Link></>}
-          <button className="icon-btn -mr-2 lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
+          <button className="icon-btn -mr-2 lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <Glyph name="close" /> : <Glyph name="menu" />}</button>
         </div>
       </div>
       {open && <nav aria-label="Main" className="rise fixed inset-x-0 bottom-0 top-16 grid content-start gap-7 overflow-y-auto bg-ink px-5 py-7 lg:hidden">
@@ -61,11 +64,11 @@ const FOOT: [string, [string, string][]][] = [
   ['Legal', [['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/cookies', 'Cookies'], ['/security', 'Security']]],
 ];
 const Footer = () => (
-  <footer className="overflow-hidden bg-red text-paper">
+  <footer className="grain overflow-hidden bg-red text-paper">
     <div className="page grid grid-cols-2 gap-x-6 gap-y-10 pb-12 pt-14 md:grid-cols-4">
-      {FOOT.map(([title, links]) => <div key={title}><h2 className="title mb-2 text-lg">{title}</h2><ul>{links.map(([to, name]) => <li key={to}>{to.startsWith('http') ? <a className="inline-flex min-h-10 items-center hover:underline" href={to} target="_blank" rel="noreferrer">{name}</a> : <Link className="inline-flex min-h-10 items-center hover:underline" to={to}>{name}</Link>}</li>)}</ul></div>)}
+      {FOOT.map(([title, links]) => <div key={title}><h2 className="display mb-3 text-4xl">{title}</h2><ul>{links.map(([to, name]) => <li key={to}>{to.startsWith('http') ? <a className="inline-flex min-h-10 items-center hover:underline" href={to} target="_blank" rel="noreferrer">{name}</a> : <Link className="inline-flex min-h-10 items-center hover:underline" to={to}>{name}</Link>}</li>)}</ul></div>)}
     </div>
-    <p className="display select-none whitespace-nowrap text-center text-[15.5vw] leading-[0.74]" aria-hidden="true">PassVault</p>
+    <p className="display select-none whitespace-nowrap text-center text-[25.500vw] leading-[0.72]" aria-hidden="true">PassVault</p>
     <div className="relative bg-ink py-5"><p className="page text-sm text-ash">© {new Date().getFullYear()} PassVault. Encrypted on your device.</p></div>
   </footer>
 );
@@ -83,7 +86,7 @@ function CookieNotice() {
 
 export default function SiteLayout() {
   const { pathname } = useLocation();
-  useEffect(() => { scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { scrollTo(0, 0); const t = setTimeout(() => ScrollTrigger.refresh(), 400); return () => clearTimeout(t); }, [pathname]);
   return (
     <>
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-paper focus:p-3 focus:text-ink">Skip to content</a>

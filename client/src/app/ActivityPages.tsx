@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react';
+import { Glyph } from '../icons.tsx';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LINK, passwordHealth } from '../lib/alerts.ts';
@@ -19,10 +19,10 @@ export function Notifications() {
   const mark = (ids: string[]) => savePrefs({ read: [...new Set([...prefs.read.filter((id) => live.has(id)), ...ids])] }).catch((e) => toast(message(e), true));
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4"><h1 className="title text-3xl">Notifications</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4"><h1 className="display text-6xl sm:text-7xl">Notifications</h1>
         <div className="flex gap-3"><select aria-label="Filter" className="field w-auto" value={group} onChange={(e) => setGroup(e.target.value)}><option value="all">All</option><option value="unread">Unread</option><option value="expiry">Expiry dates</option><option value="security">Security</option><option value="sign-in">Sign-ins and links</option></select>
           {unread.length > 0 && <button className="btn btn-line" onClick={() => mark(unread.map((a) => a.id))}>Mark all read</button>}</div></div>
-      {!shown.length ? <Empty title="You're up to date">We'll tell you here when something is about to expire, a password needs changing, or someone signs in.</Empty> : (
+      {!shown.length ? <Empty icon="notifications" title="You're up to date">We'll tell you here when something is about to expire, a password needs changing, or someone signs in.</Empty> : (
         <ul className="border-t border-rule">{shown.map((a) => {
           const isUnread = !prefs.read.includes(a.id);
           return <li key={a.id} className="flex items-center gap-3 border-b border-rule py-1">
@@ -38,7 +38,7 @@ export function Notifications() {
 }
 
 const Problem = ({ title, why, items, note }: { title: string; why: string; items: Item[]; note?: (i: Item) => string }) => (
-  <section className="border-t border-rule py-6"><h2 className="title text-xl">{title}: {items.length}</h2><p className="mt-1 text-ash">{why}</p>
+  <section className="border-t border-rule py-6"><h2 className="display text-3xl">{title}: {items.length}</h2><p className="mt-1 text-ash">{why}</p>
     {items.length > 0 && <ul className="mt-3">{items.map((i) => <li key={i.id}><Link to={`${LINK[i.kind]}?open=${i.id}`} className="flex min-h-11 items-center justify-between gap-4 px-2 hover:bg-coal"><span className="truncate font-semibold">{i.data.title}</span><span className="shrink-0 text-sm text-ash">{note?.(i) ?? 'Fix'}</span></Link></li>)}</ul>}
   </section>
 );
@@ -57,8 +57,8 @@ export function Monitoring() {
   };
   return (
     <>
-      <h1 className="title mb-6 text-3xl">Security check</h1>
-      {score === null ? <Empty title="Nothing to check yet" action={<Link to="/dashboard/passwords?new=1" className="btn btn-red">Add a password</Link>}>Add a password and this page will look for weak, reused and leaked ones.</Empty> : (
+      <h1 className="display mb-6 text-6xl sm:text-7xl">Security check</h1>
+      {score === null ? <Empty icon="monitoring" title="Nothing to check yet" action={<Link to="/dashboard/passwords?new=1" className="btn btn-red">Add a password</Link>}>Add a password and this page will look for weak, reused and leaked ones.</Empty> : (
         <>
           <div className="mb-8 grid gap-6 border-2 border-paper p-5 sm:grid-cols-[auto_1fr] sm:items-center sm:p-7">
             <p className="display text-6xl sm:text-7xl">{score}%</p>
@@ -66,7 +66,7 @@ export function Monitoring() {
           </div>
           <Problem title="Weak" why="Short or easy to guess." items={weak} />
           <Problem title="Reused" why="If one site leaks, every account with the same password is at risk." items={reused} />
-          <section className="border-t border-rule py-6"><h2 className="title text-xl">Leaked{leaks ? `: ${leaks.size}` : ''}</h2>
+          <section className="border-t border-rule py-6"><h2 className="display text-3xl">Leaked{leaks ? `: ${leaks.size}` : ''}</h2>
             <p className="mt-1 max-w-2xl text-ash">Compares your passwords with Have I Been Pwned, a public list of leaked passwords. Only five characters of a scrambled version are sent, so your passwords stay private.</p>
             <button className="btn btn-red btn-small mt-4" disabled={Boolean(progress)} onClick={check}>{progress || (leaks ? 'Check again' : 'Check for leaks')}</button>
             {error && <p role="alert" className="mt-3 text-signal">{error}</p>}
@@ -96,10 +96,10 @@ export function History() {
   for (const e of shown) days.set(formatDate(e.at), [...(days.get(formatDate(e.at)) ?? []), e]);
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4"><h1 className="title text-3xl">History</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4"><h1 className="display text-6xl sm:text-7xl">History</h1>
         <div className="flex gap-3"><select aria-label="Filter" className="field w-auto" value={group} onChange={(e) => setGroup(e.target.value)}><option value="">Everything</option><option value="sign-in">Sign-ins</option><option value="vault">Vault changes</option><option value="share">Sharing</option><option value="backup">Backups</option><option value="account">Account</option></select>
-          <button className="btn btn-line" onClick={() => download(`passvault-history-${today()}.csv`, toCsv(shown.map((e) => ({ time: e.at, event: eventText(e), device: e.device })), ['time', 'event', 'device']), 'text/csv')}><Download size={18} />Export</button></div></div>
-      {!shown.length ? <Empty title="Nothing here">No events of this type yet.</Empty> : [...days].map(([day, list]) => (
+          <button className="btn btn-line" onClick={() => download(`passvault-history-${today()}.csv`, toCsv(shown.map((e) => ({ time: e.at, event: eventText(e), device: e.device })), ['time', 'event', 'device']), 'text/csv')}><Glyph name="download" size={18} />Export</button></div></div>
+      {!shown.length ? <Empty icon="history" title="Nothing here">No events of this type yet.</Empty> : [...days].map(([day, list]) => (
         <section key={day} className="mb-6"><h2 className="mb-1 font-bold">{day}</h2><ul className="border-t border-rule">{list.map((e) => <li key={e.id} className="flex flex-wrap justify-between gap-x-4 border-b border-rule px-2 py-3"><span className={['signin.failed', 'account.recovered'].includes(e.type) ? 'font-semibold text-signal' : 'font-semibold'}>{eventText(e)}</span><span className="text-sm leading-7 text-ash">{e.device}, {formatTime(e.at)}</span></li>)}</ul></section>
       ))}
       {!done && all.length >= 100 && <button className="btn btn-line" onClick={more}>Show older</button>}

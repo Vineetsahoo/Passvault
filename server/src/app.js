@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
@@ -56,6 +57,14 @@ async function startSession(c, userId, run = query) {
   setCookie(c, COOKIE, token, cookieOptions(c));
 }
 
+/** Runs at sign-in. History is kept for a year, everything else until it is of no use. */
+async function cleanUp() {
+  await query('delete from sessions where expires_at < now()');
+  await query(`delete from shares where expires_at < now() - interval '30 days'`);
+  await query(`delete from rate_limits where resets_at < now() - interval '1 day'`);
+  await query(`delete from events where created_at < now() - interval '1 year'`);
+}
+
 async function requireUser(c, next) {
   const token = getCookie(c, COOKIE);
   const row = token && await one(
@@ -88,8 +97,10 @@ app.use(async (c, next) => {
 });
 app.onError((error, c) => {
   if (error instanceof HTTPException) return error.getResponse();
-  console.error(c.req.method, c.req.path, error);
-  return c.json({ error: 'server_error', message: 'Something went wrong on our side. Try again in a moment.' }, 500);
+  // The reference ties what a person sees to one line in the logs. No request bodies are logged.
+  const reference = randomUUID().slice(0, 8);
+  console.error(JSON.stringify({ reference, method: c.req.method, path: c.req.path, code: error.code, message: error.message, stack: error.stack }));
+  return c.json({ error: 'server_error', message: `Something went wrong on our side. Try again in a moment. (Reference ${reference})` }, 500);
 });
 app.notFound((c) => c.json({ error: 'not_found', message: 'No such endpoint.' }, 404));
 
@@ -132,9 +143,7 @@ app.post('/auth/signin', async (c) => {
   await startSession(c, user.id);
   await logEvent(user.id, 'signin', null, device(c));
   await query('delete from rate_limits where key = $1', [sha256(`signin:${address}`)]);
-  await query('delete from sessions where expires_at < now()');
-  await query(`delete from shares where expires_at < now() - interval '30 days'`);
-  await query(`delete from rate_limits where resets_at < now() - interval '1 day'`);
+  await cleanUp().catch((error) => console.error('Clean-up skipped:', error.message));
   return c.json({ ok: true });
 });
 
@@ -258,15 +267,18 @@ app.get('/vault/items', async (c) => c.json({ items: await query(`select ${ITEM}
 app.post('/vault/items', async (c) => {
   const user = c.get('user'), b = await body(c);
   if (!Array.isArray(b.items) || !b.items.length || b.items.length > 500) fail(400, 'invalid', 'Send between 1 and 500 items.');
-  const rows = b.items.map((item) => ({ kind: kind(item?.kind), data: sealed(item.data) }));
+  // The app picks each id, so a retry after a lost reply returns the saved items and adds nothing twice.
+  const rows = b.items.map((item) => ({ id: item?.id === undefined ? randomUUID() : isUuid(item.id) ? item.id : fail(400, 'invalid', 'Malformed item id.'), kind: kind(item?.kind), data: sealed(item.data) }));
   const items = await transaction(async (run) => {
     await run('select id from users where id = $1 for update', [user.id]);
     const [{ n }] = await run('select count(*)::int as n from items where user_id = $1', [user.id]);
-    if (n + rows.length > LIMITS.items) fail(409, 'vault_full', `A vault holds up to ${LIMITS.items} items.`);
-    const saved = await run(
-      `insert into items as i (user_id, kind, data_blob) select $1, r.kind, r.data from jsonb_to_recordset($2::jsonb) as r(kind text, data jsonb) returning ${ITEM}`,
+    if (n + rows.length > LIMITS.items && !(await run('select 1 from items where user_id = $1 and id = $2', [user.id, rows[0].id])).length) fail(409, 'vault_full', `A vault holds up to ${LIMITS.items} items.`);
+    const added = await run(
+      `insert into items (id, user_id, kind, data_blob) select r.id, $1, r.kind, r.data from jsonb_to_recordset($2::jsonb) as r(id uuid, kind text, data jsonb) on conflict (id) do nothing returning id`,
       [user.id, JSON.stringify(rows)]);
-    await logEvent(user.id, rows.length > 1 ? 'items.imported' : 'item.added', rows.length > 1 ? `${rows.length} items` : rows[0].kind, device(c), run);
+    const saved = await run(`select ${ITEM} from unnest($2::uuid[]) with ordinality as t(id, n) join items i on i.id = t.id where i.user_id = $1 order by t.n`, [user.id, rows.map((r) => r.id)]);
+    if (saved.length !== rows.length) fail(409, 'id_taken', 'These items could not be saved. Try again.');
+    if (added.length) await logEvent(user.id, added.length > 1 ? 'items.imported' : 'item.added', added.length > 1 ? `${added.length} items` : rows[0].kind, device(c), run);
     return saved;
   });
   return c.json({ items }, 201);

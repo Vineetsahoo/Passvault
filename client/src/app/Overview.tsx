@@ -1,4 +1,4 @@
-import { FileText, KeyRound, Ticket, Wallet } from 'lucide-react';
+import { Tile } from '../icons.tsx';
 import { Link } from 'react-router-dom';
 import { LINK, passwordHealth } from '../lib/alerts.ts';
 import { daysUntil, expiryText, formatTime } from '../lib/dates.ts';
@@ -8,8 +8,8 @@ import { PassCard } from '../PassCard.tsx';
 import { eventText } from './ActivityPages.tsx';
 import { toPass } from './fields.ts';
 
-const KINDS: [Kind, string, typeof Ticket][] = [['password', 'Passwords', KeyRound], ['pass', 'Passes', Ticket], ['document', 'Documents', FileText], ['transaction', 'Transactions', Wallet]];
-const Head = ({ title, to, link }: { title: string; to: string; link: string }) => <div className="mb-3 flex items-baseline justify-between gap-4"><h2 className="title text-xl">{title}</h2><Link className="link shrink-0 text-sm" to={to}>{link}</Link></div>;
+const KINDS: [Kind, string][] = [['password', 'Passwords'], ['pass', 'Passes'], ['document', 'Documents'], ['transaction', 'Transactions']];
+const Head = ({ title, to, link }: { title: string; to: string; link: string }) => <div className="mb-3 flex items-baseline justify-between gap-4"><h2 className="display text-3xl">{title}</h2><Link className="link shrink-0 text-sm" to={to}>{link}</Link></div>;
 
 export default function Overview() {
   const { items, prefs, events, me } = useVault();
@@ -18,11 +18,11 @@ export default function Overview() {
   const passes = items.filter((i) => i.kind === 'pass').slice(0, 4);
   return (
     <div className="grid gap-10">
-      <h1 className="display text-4xl sm:text-5xl">Hello{prefs.name && `, ${prefs.name.split(' ')[0]}`}</h1>
+      <h1 className="display text-7xl sm:text-9xl">Hello{prefs.name && `, ${prefs.name.split(' ')[0]}`}</h1>
       <ul className="grid grid-cols-2 border-l border-t border-rule md:grid-cols-4">
-        {KINDS.map(([kind, name, Icon]) => { const n = items.filter((i) => i.kind === kind).length; return (
+        {KINDS.map(([kind, name]) => { const n = items.filter((i) => i.kind === kind).length; return (
           <li key={kind} className="flex flex-col border-b border-r border-rule">
-            <Link to={LINK[kind]} className="flex-1 p-4 hover:bg-coal sm:p-5"><span className="flex items-center gap-2 text-ash"><Icon size={18} />{name}</span><span className="title mt-2 block text-4xl">{n}</span></Link>
+            <Link to={LINK[kind]} className="flex-1 p-4 hover:bg-coal sm:p-5"><span className="flex items-start justify-between gap-2"><span className="display text-6xl sm:text-7xl">{n}</span><Tile name={kind} className="h-12 w-12 sm:h-14 sm:w-14" /></span><span className="mt-3 block font-semibold">{name}</span></Link>
             <Link to={`${LINK[kind]}?new=1`} className="border-t border-rule px-4 py-3 text-sm font-semibold hover:bg-red sm:px-5" aria-label={`Add to ${name.toLowerCase()}`}>Add</Link>
           </li>); })}
       </ul>

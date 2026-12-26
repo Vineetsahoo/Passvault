@@ -4,6 +4,8 @@ export type Kind = 'password' | 'pass' | 'document' | 'transaction';
 /** Decrypted content. Every value is a string so one form can edit all kinds. */
 export type Data = { title: string } & Record<string, string | undefined>;
 export type Item = { id: string; kind: Kind; data: Data; rev: number; createdAt: string; updatedAt: string; fileSize: number | null };
+/** Up to five earlier passwords, newest first, kept inside the encrypted item. */
+export type OldPassword = { value: string; until: string };
 export type RawItem = Omit<Item, 'data'> & { data: Sealed };
 export type Prefs = {
   name: string;
