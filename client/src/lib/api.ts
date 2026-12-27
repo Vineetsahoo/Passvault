@@ -13,7 +13,7 @@ export async function api<T = { ok: true }>(method: 'GET' | 'POST' | 'PUT' | 'DE
   for (let attempt = 0; ; attempt++) {
     try { return await send<T>(method, path, body); } catch (error) {
       const passing = error instanceof ApiError && [0, 502, 503, 504].includes(error.status);
-      if (!again || !passing || attempt === 2) throw error;
+      if (!again || !passing || attempt === 2 || !navigator.onLine) throw error;
       await pause(500 * 2 ** attempt);
     }
   }

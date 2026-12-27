@@ -31,6 +31,7 @@ export default function Overview() {
             <Link to={`${LINK[kind]}?new=1`} className="border-t border-rule px-4 py-3 text-sm font-semibold hover:bg-red sm:px-5" aria-label={`Add to ${name.toLowerCase()}`}>Add</Link>
           </li>); })}
       </ul>
+      {(events.filter((e) => e.type === 'device.linked').length === 0 || items.length < 3) && <ul className="grid gap-4 sm:grid-cols-2">{([['/dashboard/devices', 'devices', 'Put it on your phone', 'Scan one code to open this vault there.'], ['/scan', 'scan', 'Scan a card or ticket', 'Any QR code or barcode, saved in seconds.']] as const).map(([to, icon, title, text]) => <li key={to}><Link to={to} className="flex h-full items-center gap-4 border-2 border-rule p-4 hover:border-paper sm:p-5"><Tile name={icon} className="h-16 w-16" /><span><span className="display block text-3xl">{title}</span><span className="text-ash">{text}</span></span></Link></li>)}</ul>}
       {passes.length > 0 && <section><Head title="Your passes" to="/dashboard/passes" link="See all" /><ul className="grid grid-cols-2 gap-4 md:grid-cols-4">{passes.map((i) => <li key={i.id}><Link to={`/dashboard/passes?open=${i.id}`} className="block transition-transform hover:-translate-y-1.5"><PassCard pass={toPass(i)} className="[&_dl>div:nth-child(n+2)]:hidden" /></Link></li>)}</ul></section>}
       <div className="grid gap-10 md:grid-cols-2">
         <section><Head title="Expiring next" to="/dashboard/notifications" link="Notifications" />

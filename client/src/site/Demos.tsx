@@ -26,7 +26,7 @@ export function QrDemo() {
   const [code, setCode] = useState('MEMBER-20481');
   return (
     <div className="grid items-center gap-6 xs:grid-cols-[minmax(0,1fr)_10rem] sm:grid-cols-[minmax(0,1fr)_13rem]">
-      <label className="block"><span className="font-semibold">Type a member number</span><input value={code} maxLength={40} onChange={(e) => setCode(e.target.value)} className="field mt-2" /><span className="mt-2 block text-sm text-ash">The code on the card changes as you type. Try scanning it.</span></label>
+      <label className="block"><span className="font-semibold">Type a member number</span><input value={code} maxLength={40} onChange={(e) => setCode(e.target.value)} className="field mt-2" /><span className="mt-2 block text-sm text-ash">The code on the card changes as you type. Try scanning it.</span><a href="/scan" className="link mt-3 inline-flex min-h-11 items-center font-semibold">Scan a real code with your camera</a></label>
       <PassCard className="mx-auto w-44 xs:w-full" pass={{ type: 'Membership', title: 'City Library', rows: [['Number', code || 'None']], code: code || ' ' }} />
     </div>
   );

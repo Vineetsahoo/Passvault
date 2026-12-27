@@ -80,7 +80,7 @@ export function Monitoring() {
 }
 
 const EVENT: Record<string, [string, string]> = {
-  'account.created': ['Account created', 'account'], signin: ['Signed in', 'sign-in'], 'signin.failed': ['Failed sign-in', 'sign-in'], 'account.recovered': ['Account recovered', 'sign-in'], 'device.removed': ['Device signed out', 'sign-in'],
+  'account.created': ['Account created', 'account'], signin: ['Signed in', 'sign-in'], 'signin.failed': ['Failed sign-in', 'sign-in'], 'account.recovered': ['Account recovered', 'sign-in'], 'device.linked': ['Device linked by QR code', 'sign-in'], 'device.removed': ['Device signed out', 'sign-in'],
   'password.changed': ['Master password changed', 'account'], 'recovery.renewed': ['New recovery code made', 'account'], 'twostep.on': ['Two-step sign-in turned on', 'account'], 'twostep.off': ['Two-step sign-in turned off', 'account'],
   'item.added': ['Added a', 'vault'], 'item.changed': ['Changed a', 'vault'], 'item.deleted': ['Deleted a', 'vault'], 'items.imported': ['Imported', 'vault'],
   'backup.created': ['Backup saved', 'backup'], 'backup.restored': ['Backup restored', 'backup'], 'share.created': ['Share link created', 'share'], 'share.opened': ['Share link opened', 'share'], 'share.removed': ['Share link removed', 'share'],

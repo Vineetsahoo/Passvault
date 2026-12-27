@@ -2,6 +2,7 @@ import { Glyph, Tile } from '../icons.tsx';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LINK } from '../lib/alerts.ts';
+import { ago } from '../lib/dates.ts';
 import { useVault } from '../lib/store.tsx';
 import { Logo, Modal, Tabs } from '../ui.tsx';
 import { Locked } from './AuthPages.tsx';
@@ -34,7 +35,7 @@ function Finder({ onClose }: { onClose: () => void }) {
 }
 
 export default function AppLayout() {
-  const vault = useVault(), { pathname } = useLocation();
+  const vault = useVault(), { pathname, search } = useLocation(), navigate = useNavigate();
   const [finding, setFinding] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); setFinding(true); } };
@@ -42,7 +43,13 @@ export default function AppLayout() {
     return () => removeEventListener('keydown', onKey);
   }, []);
   useEffect(() => { scrollTo(0, 0); }, [pathname]);
-  if (vault.status === 'signed-out') return <Navigate to="/signin" replace state={{ from: pathname }} />;
+  /* A tapped notification moves this window instead of reloading it, so the vault stays open. */
+  useEffect(() => {
+    const go = (e: MessageEvent) => { if (typeof e.data?.go === 'string' && e.data.go.startsWith('/dashboard')) navigate(e.data.go); };
+    navigator.serviceWorker?.addEventListener('message', go);
+    return () => navigator.serviceWorker?.removeEventListener('message', go);
+  }, [navigate]);
+  if (vault.status === 'signed-out') return <Navigate to="/signin" replace state={{ from: pathname + search }} />;
   if (vault.status === 'locked') return <Locked />;
   if (vault.status === 'offline') return <main className="grid min-h-dvh place-items-center p-6 text-center"><div><h1 className="title text-2xl">Can't reach PassVault</h1><p className="mb-6 mt-2 text-ash">Check your connection. Your vault is safe.</p><button className="btn btn-red" onClick={vault.retry}>Try again</button></div></main>;
   if (vault.status === 'loading') return <main className="grid min-h-dvh place-items-center"><p role="status" className="flex items-center gap-3"><Glyph name="lock" size={20} />Opening your vault…</p></main>;
@@ -55,17 +62,19 @@ export default function AppLayout() {
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-rule lg:flex">
         <Link to="/" className="p-5" aria-label="PassVault home"><Logo /></Link>
         <button className="mx-4 mb-4 flex min-h-11 items-center gap-2 border border-rule px-3 text-ash hover:border-paper hover:text-paper" onClick={() => setFinding(true)}><Glyph name="search" size={18} />Find</button>
+        <Link to="/scan" className="mx-4 mb-4 flex min-h-11 items-center gap-2 bg-red px-3 font-semibold hover:bg-paper hover:text-ink"><Glyph name="scan" size={18} />Scan a code</Link>
         <nav aria-label="Main" className="flex-1">{PLACES.map((p) => <NavLink key={p.name} to={p.pages[0][0]} aria-current={p === place ? 'page' : undefined} className={`${item} ${p === place ? 'bg-paper text-ink' : 'hover:bg-coal'}`}><Tile name={p.icon} className="h-9 w-9" />{p.name}{p.name === 'Activity' && vault.unread.length > 0 && <span className="ml-auto bg-red px-1.5 text-xs font-bold leading-5 text-paper">{vault.unread.length}</span>}</NavLink>)}</nav>
         <button className={`${item} hover:bg-coal`} onClick={vault.lock}><Glyph name="lock" size={20} />Lock</button>
         <button className={`${item} mb-3 hover:bg-coal`} onClick={() => vault.signOut().catch(() => vault.toast('Signed out on this device only. We could not reach the server.', true))}><Glyph name="out" size={20} />Sign out</button>
       </aside>
       <header className="flex items-center justify-between border-b border-rule px-5 py-2 lg:hidden">
         <Link to="/" aria-label="PassVault home"><Logo /></Link>
-        <div className="-mr-3 flex"><button className="icon-btn" aria-label="Find" onClick={() => setFinding(true)}><Glyph name="search" size={20} /></button><button className="icon-btn" aria-label="Lock vault" onClick={vault.lock}><Glyph name="lock" size={20} /></button><button className="icon-btn" aria-label="Sign out" onClick={() => vault.signOut().catch(() => {})}><Glyph name="out" size={20} /></button></div>
+        <div className="-mr-3 flex"><Link to="/scan" className="icon-btn bg-red" aria-label="Scan a code"><Glyph name="scan" size={20} /></Link><button className="icon-btn" aria-label="Find" onClick={() => setFinding(true)}><Glyph name="search" size={20} /></button><button className="icon-btn" aria-label="Lock vault" onClick={vault.lock}><Glyph name="lock" size={20} /></button><button className="icon-btn" aria-label="Sign out" onClick={() => vault.signOut().catch(() => {})}><Glyph name="out" size={20} /></button></div>
       </header>
       <main id="content" className="min-w-0 px-5 pb-28 pt-2 sm:px-8 lg:pb-12">
         <div className="mx-auto max-w-5xl">
           {place.pages.length > 1 && <Tabs label={place.name} tabs={place.pages.map(([to, text]) => ({ to, text, count: text === 'Notifications' ? vault.unread.length : 0 }))} />}
+          {vault.offlineSince && <p role="status" className="mt-4 border-l-4 border-paper pl-3"><strong>No connection.</strong> Your passes still open from the copy saved {ago(vault.offlineSince)}. Changes need internet.</p>}
           {vault.syncError && <p role="alert" className="mt-4 border-l-4 border-red pl-3 font-semibold">{vault.syncError} You may be looking at older data.</p>}
           {vault.unreadable > 0 && <p role="alert" className="mt-4 border-l-4 border-red pl-3 font-semibold">{vault.unreadable} item(s) could not be decrypted and are hidden.</p>}
           <div className="pt-8"><Outlet /></div>

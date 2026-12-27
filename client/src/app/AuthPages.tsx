@@ -4,10 +4,11 @@ import { ApiError } from '../lib/api.ts';
 import { download } from '../lib/csv.ts';
 import { strength, STRENGTH } from '../lib/passwords.ts';
 import { useVault } from '../lib/store.tsx';
+import { Glyph } from '../icons.tsx';
 import Keeper from '../site/Keeper.tsx';
 import { Field, Form, Logo } from '../ui.tsx';
 
-const Shell = ({ title, intro, children, foot }: { title: string; intro: ReactNode; children: ReactNode; foot?: ReactNode }) => {
+export const Shell = ({ title, intro, children, foot }: { title: string; intro: ReactNode; children: ReactNode; foot?: ReactNode }) => {
   const [shut, setShut] = useState(false);
   // The Keeper looks away while a password field has focus.
   const watch = (e: React.FocusEvent) => setShut((e.target as HTMLInputElement).type === 'password');
@@ -66,6 +67,7 @@ export function SignIn() {
         <Field label="Master password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         {askCode && <Field label="6-digit code from your authenticator app" inputMode="numeric" autoComplete="one-time-code" autoFocus required maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} />}
       </Form>
+      <Link className="btn btn-line mt-5 w-full" to="/link"><Glyph name="scan" size={18} />Scan a code from another device</Link>
       <p className="mt-5"><Link className="link" to="/recover">I forgot my master password</Link></p>
     </Shell>
   );

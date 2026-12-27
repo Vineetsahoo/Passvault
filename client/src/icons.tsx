@@ -61,6 +61,7 @@ const GLYPHS = {
   search: 'M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.500 15.500 21 21', lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3M12 14v3', out: 'M13 4H4v16h9M9 12h12M17 8l4 4-4 4',
   upload: 'M12 16V4M7 9l5-5 5 5M4 15v5h16v-5', download: 'M12 4v12M7 11l5 5 5-5M4 15v5h16v-5', copy: 'M8 8h12v12H8zM16 8V4H4v12h4', dice: 'M4 4h16v16H4zM8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 10v4', eyeOff: 'M2 10s4 6 10 6 10-6 10-6M5 14l-2 3M12 16v4M19 14l2 3', scan: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M4 12h16', undo: 'M4 5v6h6M4 11a8 8 0 1 1 2 6',
+  bulb: 'M9 17h6M9 21h6M8 14a6 6 0 1 1 8 0v1H8z', bulbOn: 'M9 17h6M9 21h6M8 14a6 6 0 1 1 8 0v1H8zM12 1v.01M3 4l1 1M21 4l-1 1M2 11h1M21 11h1', flip: 'M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5',
   laptop: 'M5 5h14v10H5zM2 19h20', phone: 'M7 2h10v20H7zM11 18h2',
 } as const;
 export type GlyphName = keyof typeof GLYPHS;

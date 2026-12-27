@@ -15,7 +15,7 @@ import { CopyButton, ItemDialog, ItemForm } from './ItemDialog.tsx';
 
 const EMPTY: Record<Kind, [string, string]> = {
   password: ['No passwords yet', 'Add one, or import a CSV file from Chrome, Edge or Firefox.'],
-  pass: ['No passes yet', 'Add a ticket, membership or loyalty card. You can scan its QR code with your camera.'],
+  pass: ['No passes yet', 'Add a ticket, membership or loyalty card. Scan its QR code or barcode with your camera.'],
   document: ['No documents yet', 'Keep your passport, licence and warranties here, with their expiry dates.'],
   transaction: ['No transactions yet', 'Note what you spend on tickets, renewals and memberships.'],
 };

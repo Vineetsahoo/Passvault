@@ -1,9 +1,9 @@
-import { QRCodeSVG } from 'qrcode.react';
+import { CodeImage, isWide } from './CodeImage.tsx';
 import type { ReactNode } from 'react';
 
 export type Tone = 'paper' | 'card' | 'red' | 'ink';
 export const TONES: Record<Tone, string> = { paper: 'bg-paper text-ink', card: 'bg-card text-ink', red: 'bg-red text-paper', ink: 'bg-rule text-paper' };
-export type PassInfo = { type: string; title: string; tone?: Tone; rows: [string, string][]; code?: string; stub?: ReactNode };
+export type PassInfo = { type: string; title: string; tone?: Tone; rows: [string, string][]; code?: string; format?: string; stub?: ReactNode };
 
 /** The ticket used in the hero, the vault and shared links alike. */
 export const PassCard = ({ pass, className = '' }: { pass: PassInfo; className?: string }) => (
@@ -15,8 +15,8 @@ export const PassCard = ({ pass, className = '' }: { pass: PassInfo; className?:
     </dl>
     <span className="tear" />
     <div className="absolute inset-x-5 bottom-4 top-[73%] flex items-center justify-between gap-3">
-      {pass.stub ?? <span className="halftone h-full flex-1 opacity-60" />}
-      {pass.code && <span className="aspect-square h-full bg-paper p-1"><QRCodeSVG value={pass.code} size={256} level="L" className="h-full w-full" fgColor="#100E0D" bgColor="#F1EADF" aria-hidden="true" /></span>}
+      {pass.code && isWide(pass.format) ? <CodeImage code={pass.code} format={pass.format} className="h-full w-full bg-paper px-2 py-2.5" /> : <>{pass.stub ?? <span className="halftone h-full flex-1 opacity-60" />}
+      {pass.code && <span className="aspect-square h-full bg-paper p-1"><CodeImage code={pass.code} format={pass.format} level="L" className="h-full w-full" /></span>}</>}
     </div>
   </div>
 );

@@ -3,6 +3,8 @@ import { api, message } from '../lib/api.ts';
 import { ago, formatTime, plural } from '../lib/dates.ts';
 import { useVault } from '../lib/store.tsx';
 import type { Prefs } from '../lib/types.ts';
+import { Glyph } from '../icons.tsx';
+import { LinkDialog } from './LinkPages.tsx';
 import { Confirm, Empty, Field, Select } from '../ui.tsx';
 
 type Backup = { id: string; reason: string; itemCount: number; createdAt: string; size: number };
@@ -35,15 +37,18 @@ export function BackUp() {
 type Device = { id: string; name: string; signedInAt: string; lastSeenAt: string; current: boolean };
 export function Devices() {
   const vault = useVault();
-  const [devices, setDevices] = useState<Device[] | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const [devices, setDevices] = useState<Device[] | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false), [linking, setLinking] = useState(false);
   const load = () => api<{ devices: Device[] }>('GET', '/account/devices').then((r) => setDevices(r.devices), (e) => setError(message(e)));
-  useEffect(() => { load(); }, []);
+  // The list follows the vault, so a device that joins or leaves shows up by itself.
+  useEffect(() => { load(); }, [vault.syncedAt]);
   const out = async (id: string) => { await api('DELETE', `/account/devices/${id}`); await load(); vault.toast('Signed out'); };
   return (
     <>
       <h1 className="display mb-6 text-6xl sm:text-7xl">Devices and sync</h1>
+      {linking && <LinkDialog onClose={() => setLinking(false)} onLinked={() => { load(); vault.toast('Device linked'); }} />}
+      <section className="grain ember-top mb-6 flex flex-wrap items-end justify-between gap-6 p-5 text-paper sm:p-8"><div className="max-w-md"><h2 className="display text-5xl sm:text-6xl">Scan to link</h2><p className="lead mt-3">Point your phone at a code on this screen and your vault opens there.</p></div><button className="btn btn-paper" onClick={() => setLinking(true)}><Glyph name="scan" size={20} />Link a device</button></section>
       <section className="panel mb-8 flex flex-wrap items-center justify-between gap-4 p-5">
-        <div><p className="font-bold">{vault.syncError ? 'Not up to date' : `${plural(vault.items.length, 'item')} on this device`}</p><p role="status" className={`text-sm ${vault.syncError ? 'text-signal' : 'text-ash'}`}>{vault.syncError ?? `Last synced ${vault.syncedAt ? ago(vault.syncedAt) : 'never'}. Changes from other devices arrive within a minute.`}</p></div>
+        <div><p className="font-bold">{vault.syncError ? 'Not up to date' : `${plural(vault.items.length, 'item')} on this device`}</p><p role="status" className={`text-sm ${vault.syncError ? 'text-signal' : 'text-ash'}`}>{vault.syncError ?? `${vault.offlineSince ? `Offline. Showing the copy from ${ago(vault.offlineSince)}.` : vault.live ? 'Live. Changes on your other devices appear here straight away.' : 'Connecting. Until then, changes arrive within a minute.'}`}</p></div>
         <button className="btn btn-paper" disabled={busy} onClick={async () => { setBusy(true); await vault.sync(); setBusy(false); }}>{busy ? 'Syncing…' : 'Sync now'}</button>
       </section>
       {error ? <p role="alert" className="text-signal">{error}</p> : !devices ? <p>Loading…</p> : (
@@ -52,7 +57,7 @@ export function Devices() {
             <li key={d.id} className="flex flex-wrap items-center justify-between gap-4 border-b border-rule py-4"><div><p className="font-bold">{d.name}{d.current && ' (this one)'}</p><p className="text-sm text-ash">Signed in {ago(d.signedInAt)}, last used {ago(d.lastSeenAt)}</p></div>
               {!d.current && <Confirm question={`Sign out ${d.name}?`} action="Sign out" onConfirm={() => out(d.id)}>Sign out</Confirm>}</li>))}</ul>
           {devices.length > 1 && <div className="mt-6"><Confirm question="Sign out every other device?" action="Sign out all" onConfirm={() => out('others')}>Sign out all other devices</Confirm></div>}
-          <p className="mt-6 max-w-2xl text-ash">To add a device, open this site on it and sign in. Your vault will be there.</p>
+          <p className="mt-6 max-w-2xl text-ash">You can also open this site on any device and sign in with your master password.</p>
         </>
       )}
     </>

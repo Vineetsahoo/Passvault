@@ -7,9 +7,9 @@ import { FEATURES } from './content.ts';
 import { LOOKS } from './Posters.tsx';
 import { ScrollTrigger } from './Motion.tsx';
 
-const MORE: [string, string, string][] = [['/about', 'About', 'Why this exists'], ['/blog', 'Blog', 'Short guides on staying secure'], ['/faq', 'Questions', 'Answers before you ask'], ['/contact', 'Contact', 'Send us a message'], ['/download', 'Get the app', 'Add it to your home screen'], ['/security', 'Security', 'How the encryption works']];
+const MORE: [string, string, string][] = [['/scan', 'Scan any code', 'Free, no account needed'], ['/about', 'About', 'Why this exists'], ['/blog', 'Blog', 'Short guides on staying secure'], ['/faq', 'Questions', 'Answers before you ask'], ['/contact', 'Contact', 'Send us a message'], ['/download', 'Get the app', 'Add it to your home screen'], ['/security', 'Security', 'How the encryption works']];
 const PRODUCT = FEATURES.map((f): [string, string, string] => [`/features/${f.slug}`, f.name, f.short]);
-const ICON: Record<string, TileName> = { ...Object.fromEntries(FEATURES.map((f) => [`/features/${f.slug}`, LOOKS[f.slug].icon])), '/about': 'home', '/blog': 'document', '/faq': 'password', '/contact': 'sharing', '/download': 'devices', '/security': 'monitoring' };
+const ICON: Record<string, TileName> = { ...Object.fromEntries(FEATURES.map((f) => [`/features/${f.slug}`, LOOKS[f.slug].icon])), '/scan': 'scan', '/about': 'home', '/blog': 'document', '/faq': 'password', '/contact': 'sharing', '/download': 'devices', '/security': 'monitoring' };
 
 function Dropdown({ name, links, all }: { name: string; links: [string, string, string][]; all?: [string, string] }) {
   const [open, setOpen] = useState(false), ref = useRef<HTMLDivElement>(null), { pathname } = useLocation();
@@ -59,7 +59,7 @@ function Navbar() {
 
 const FOOT: [string, [string, string][]][] = [
   ['Product', [['/features', 'All features'], ...PRODUCT.map(([to, n]): [string, string] => [to, n])]],
-  ['Learn', [['/how-it-works', 'How it works'], ['/pricing', 'Pricing'], ['/faq', 'Questions'], ['/blog', 'Blog'], ['/download', 'Get the app']]],
+  ['Learn', [['/how-it-works', 'How it works'], ['/pricing', 'Pricing'], ['/faq', 'Questions'], ['/blog', 'Blog'], ['/scan', 'Scan any code'], ['/download', 'Get the app']]],
   ['Company', [['/about', 'About'], ['/contact', 'Contact'], ['https://github.com/Vineetsahoo/Passvault', 'GitHub']]],
   ['Legal', [['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/cookies', 'Cookies'], ['/security', 'Security']]],
 ];

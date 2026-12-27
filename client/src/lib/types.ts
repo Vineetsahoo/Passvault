@@ -16,5 +16,5 @@ export type Prefs = {
   profile: Record<string, string>;
 };
 export const DEFAULT_PREFS: Prefs = { name: '', autoLockMinutes: 15, remindDays: 30, backupEvery: 'weekly', read: [], profile: {} };
-export type Me = { id: string; email: string; wrappedKey: Sealed; prefs: Sealed | null; twoStep: boolean; createdAt: string };
+export type Me = { id: string; email: string; wrappedKey: Sealed; prefs: Sealed | null; twoStep: boolean; createdAt: string; reminders?: boolean };
 export type HistoryEvent = { id: number; type: string; detail: string | null; device: string | null; at: string };

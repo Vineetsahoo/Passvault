@@ -4,9 +4,11 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { after, test } from 'node:test';
 import { app } from '../src/app.js';
 import { close, query } from '../src/db.js';
+import { closeStreams } from '../src/live.js';
+import { wires } from '../src/notify.js';
 import { totpAt } from '../src/security.js';
 
-after(close);
+after(() => { closeStreams(); return close(); });
 const secret = () => randomBytes(32).toString('base64url');
 const blob = (n = 40) => ({ iv: randomBytes(12).toString('base64url'), ct: randomBytes(n).toString('base64url') });
 let ip = 0;
@@ -174,4 +176,114 @@ test('the API survives the database dropping every connection', async () => {
   await new Promise((resolve) => setTimeout(resolve, 200));
   const results = await Promise.all(Array.from({ length: 8 }, () => c.call('GET', '/account/me')));
   assert.ok(results.every((r) => r.status === 200), JSON.stringify(results.map((r) => r.status)));
+});
+
+/* ── Live sync, alerts, linking ─────────────────────────────────────────── */
+const keys = () => ({ p256dh: randomBytes(65).toString('base64url'), auth: randomBytes(16).toString('base64url') });
+const endpoint = () => `https://fcm.googleapis.com/fcm/send/${randomUUID()}`;
+const sent = [], mails = [];
+wires.push = async (sub, payload) => { if (sub.endpoint.endsWith('dead')) throw Object.assign(new Error('gone'), { statusCode: 410 }); sent.push({ to: sub.endpoint, ...JSON.parse(payload) }); };
+wires.mail = async (m) => { mails.push(m); };
+async function signInAgain(c) { const d = client(); assert.equal((await d.call('POST', '/auth/signin', { email: c.email, authHash: c.auth })).status, 200); return d; }
+
+test('open devices hear about a change within about a second', async () => {
+  const c = await signUp(), other = await signInAgain(c);
+  const res = await app.request('http://localhost/api/account/live', { headers: { cookie: other.cookie } });
+  assert.equal(res.headers.get('content-type'), 'text/event-stream'); assert.match(res.headers.get('cache-control'), /no-transform/);
+  const reader = res.body.getReader(), next = async () => new TextDecoder().decode((await reader.read()).value);
+  const first = Number((await next()).match(/data: (\d+)/)[1]);
+  assert.equal((await other.call('GET', '/vault/items')).rev, first);
+  const started = Date.now();
+  await add(c);
+  assert.ok(Number((await next()).match(/data: (\d+)/)[1]) > first); assert.ok(Date.now() - started < 2500);
+  await c.call('DELETE', '/account/devices/others');
+  let text = ''; while (!text.includes('gone')) text = await next();
+  assert.ok((await reader.read()).done);
+});
+test('live updates need a session', async () => { assert.equal((await client().call('GET', '/account/live')).status, 401); });
+
+const pairStart = async (c) => { const proof = secret(), id = randomUUID(), key = blob(48); const r = await c.call('POST', '/account/pair', { id, currentHash: c.auth, proof, key }); return { r, id, proof, key }; };
+test('a device is linked only after approval, and once', async () => {
+  const c = await signUp(), phone = client(), thief = client();
+  assert.equal((await c.call('POST', '/account/pair', { id: randomUUID(), currentHash: secret(), proof: secret(), key: blob(48) })).error, 'wrong_password');
+  const { r, id, proof, key } = await pairStart(c);
+  assert.equal(r.status, 201);
+  assert.equal((await c.call('GET', `/account/pair/${id}`)).state, 'waiting');
+  assert.equal((await c.call('POST', `/account/pair/${id}/approve`, {})).status, 409);
+  assert.equal((await thief.call('POST', '/public/pair/claim', { id, proof: secret() })).status, 404);
+  const claimed = await phone.call('POST', '/public/pair/claim', { id, proof });
+  assert.equal(claimed.email, c.email);
+  assert.equal((await thief.call('POST', '/public/pair/claim', { id, proof })).status, 404);
+  assert.deepEqual(await phone.call('POST', '/public/pair/finish', { id, claim: claimed.claim }), { status: 200, set: null, ready: false });
+  const seen = await c.call('GET', `/account/pair/${id}`);
+  assert.equal(seen.state, 'claimed'); assert.equal(seen.number, claimed.number);
+  const stranger = await signUp();
+  assert.equal((await stranger.call('POST', `/account/pair/${id}/approve`, {})).status, 409);
+  assert.equal((await stranger.call('GET', `/account/pair/${id}`)).state, 'gone');
+  await c.call('POST', `/account/pair/${id}/approve`, {});
+  assert.equal((await thief.call('POST', '/public/pair/finish', { id, claim: secret() })).status, 410);
+  const done = await phone.call('POST', '/public/pair/finish', { id, claim: claimed.claim });
+  assert.deepEqual(done.key, key);
+  assert.equal((await phone.call('GET', '/account/me')).email, c.email);
+  assert.equal((await phone.call('POST', '/public/pair/finish', { id, claim: claimed.claim })).status, 410);
+  assert.equal((await c.call('GET', '/account/history')).events[0].type, 'device.linked');
+});
+test('a refused or expired link gives nothing', async () => {
+  const c = await signUp(), phone = client(), a = await pairStart(c);
+  const { claim } = await phone.call('POST', '/public/pair/claim', { id: a.id, proof: a.proof });
+  await c.call('DELETE', `/account/pair/${a.id}`);
+  assert.equal((await phone.call('POST', '/public/pair/finish', { id: a.id, claim })).status, 410);
+  const b = await pairStart(c);
+  await query(`update pairings set expires_at = now() - interval '1 second' where id = $1`, [b.id]);
+  assert.equal((await phone.call('POST', '/public/pair/claim', { id: b.id, proof: b.proof })).status, 404);
+});
+
+test('push goes to other devices only, and only to real push services', async () => {
+  const c = await signUp(), here = endpoint();
+  for (const bad of ['http://fcm.googleapis.com/x', 'https://evil.test/x', 'https://fcm.googleapis.com.evil.test/x', 'https://127.0.0.1/x', 'https://fcm.googleapis.com:8080/x'])
+    assert.equal((await c.call('PUT', '/account/push', { endpoint: bad, ...keys() })).status, 400, bad);
+  assert.equal((await c.call('PUT', '/account/push', { endpoint: here, ...keys() })).status, 200);
+  assert.equal((await c.call('GET', '/account/alerts')).push, here); assert.equal((await c.call('GET', '/account/me')).reminders, true);
+  await c.call('POST', '/account/push/test', {});
+  assert.equal(sent.at(-1).to, here);
+  const other = await signInAgain(c);
+  assert.match(sent.at(-1).title, /New sign-in/);
+  const n = sent.length; await other.call('PUT', '/account/push', { endpoint: 'https://fcm.googleapis.com/dead', ...keys() });
+  await client().call('POST', '/auth/signin', { email: c.email, authHash: secret() });
+  assert.equal(sent.length, n + 1); assert.equal((await other.call('GET', '/account/alerts')).push, null); // the dead address was dropped
+  await client().call('POST', '/auth/recover/finish', { email: c.email, recoveryHash: c.recovery, authHash: secret(), wrappedKey: blob(48) });
+  assert.match(sent.at(-1).title, /recovery code/); assert.equal(sent.at(-1).to, here);
+});
+test('reminders are sent once, only for items you own, and only by the trigger', async () => {
+  const c = await signUp(), stranger = await signUp(), pass = await add(c, 'pass'), theirs = await add(stranger);
+  await c.call('PUT', '/account/push', { endpoint: endpoint(), ...keys() });
+  const at = (s) => new Date(Date.now() + s * 1000).toISOString();
+  assert.equal((await c.call('PUT', '/account/reminders', { list: [{ itemId: pass.id, sendAt: at(1), daysLeft: 7 }, { itemId: pass.id, sendAt: at(9000), daysLeft: 1 }, { itemId: pass.id, sendAt: at(-9000), daysLeft: 30 }, { itemId: theirs.id, sendAt: at(1), daysLeft: 7 }] })).status, 200);
+  assert.equal((await query('select 1 from reminders where item_id = any($1)', [[pass.id, theirs.id]])).length, 2);
+  await new Promise((r) => setTimeout(r, 1100));
+  await c.call('PUT', '/account/reminders', { list: [] }); // a sync just before the run must not lose the one that is due
+  assert.equal((await client().call('POST', '/cron/reminders', {}, {})).status, 401);
+  const before = sent.length, run = () => client().call('POST', '/cron/reminders', {}, { 'x-neon-trigger-invocation-id': 'x' });
+  assert.equal((await run()).status, 200); await run();
+  assert.equal(sent.length, before + 1); assert.equal(sent.at(-1).title, 'A pass expires in 7 days'); assert.equal(sent.at(-1).url, `/dashboard/passes?open=${pass.id}`);
+  await c.call('PUT', '/account/reminders', { list: [{ itemId: pass.id, sendAt: at(9000), daysLeft: 1 }] });
+  await c.call('DELETE', '/account/push');
+  assert.equal((await query('select 1 from reminders where item_id = $1', [pass.id])).length, 0);
+});
+test('email alerts need the address to be confirmed first', async () => {
+  const c = await signUp();
+  assert.equal((await c.call('PUT', '/account/email-alerts', { on: true })).error, 'no_mail');
+  Object.assign(process.env, { BREVO_API_KEY: 'test', MAIL_FROM: 'a@example.com' });
+  try {
+    await c.call('PUT', '/account/email-alerts', { on: true });
+    assert.equal((await c.call('GET', '/account/alerts')).email, false);
+    const [, id, token] = mails.at(-1).text.match(/#confirm\.([\w-]+)\.([\w-]+)/);
+    assert.equal((await client().call('POST', '/public/email-alerts', { id, token: secret(), action: 'confirm' })).status, 404);
+    assert.equal((await client().call('POST', '/public/email-alerts', { id, token, action: 'confirm' })).on, true);
+    await signInAgain(c);
+    assert.equal(mails.at(-1).to, c.email); assert.match(mails.at(-1).subject, /New sign-in/);
+    const stop = mails.at(-1).text.match(/#stop\.([\w-]+)\.([\w-]+)/);
+    assert.equal((await client().call('POST', '/public/email-alerts', { id: stop[1], token: stop[2], action: 'stop' })).on, false);
+    const n = mails.length; await signInAgain(c); assert.equal(mails.length, n);
+  } finally { delete process.env.BREVO_API_KEY; delete process.env.MAIL_FROM; }
 });

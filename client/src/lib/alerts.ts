@@ -29,9 +29,9 @@ export function buildAlerts(items: Item[], events: HistoryEvent[], prefs: Prefs)
   const security: Alert[] = [];
   if (weak.length) security.push({ id: `weak:${weak.length}`, group: 'security', title: `${weak.length} weak password${weak.length > 1 ? 's' : ''}`, body: 'Replace them with generated ones.', urgent: true, to: '/dashboard/monitoring' });
   if (reused.length) security.push({ id: `reused:${reused.length}`, group: 'security', title: `${reused.length} passwords are reused`, body: 'One leak would open every account that shares it.', urgent: true, to: '/dashboard/monitoring' });
-  const signIns = events.filter((e) => ['signin', 'signin.failed', 'account.recovered', 'share.opened'].includes(e.type)).slice(0, 20).map((e): Alert => ({
+  const signIns = events.filter((e) => ['signin', 'device.linked', 'signin.failed', 'account.recovered', 'share.opened'].includes(e.type)).slice(0, 20).map((e): Alert => ({
     id: `ev:${e.id}`, group: 'sign-in', urgent: e.type === 'signin.failed' || e.type === 'account.recovered', to: '/dashboard/history', at: e.at,
-    title: { signin: 'New sign-in', 'signin.failed': 'Failed sign-in attempt', 'account.recovered': 'Account recovered', 'share.opened': 'Shared link opened' }[e.type]!,
+    title: { signin: 'New sign-in', 'device.linked': 'Device linked by QR code', 'signin.failed': 'Failed sign-in attempt', 'account.recovered': 'Account recovered', 'share.opened': 'Shared link opened' }[e.type]!,
     body: `${e.device ?? 'Unknown device'}, ${formatTime(e.at)}`,
   }));
   return [...expiring, ...security, ...signIns];

@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Tile, type TileName } from '../icons.tsx';
 import { api } from '../lib/api.ts';
+import { install, useCanInstall } from '../lib/device.ts';
 import { FAQ as QUESTIONS, LEGAL, POSTS, STEPS } from '../site/content.ts';
 import Keeper from '../site/Keeper.tsx';
 import { Art, Layer, Pen, Scene, Torn } from '../site/Motion.tsx';
@@ -136,19 +137,15 @@ export function Contact() {
 }
 
 /* ── Get the app ── */
-type InstallEvent = Event & { prompt: () => Promise<void> };
-let installEvent: InstallEvent | null = null;
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e as InstallEvent; });
 const PLACES: [string, string][] = [['iPhone and iPad', 'Open this site in Safari, tap Share, then Add to Home Screen.'], ['Android', 'Open this site in Chrome, open the menu, then tap Add to Home screen or Install app.'], ['Windows', 'In Chrome or Edge, click the install icon at the end of the address bar.'], ['Mac', 'In Chrome, click the install icon in the address bar. In Safari, choose File, then Add to Dock.']];
 export function DownloadNow() {
-  const [ready, setReady] = useState(Boolean(installEvent));
-  useEffect(() => { const on = () => setReady(true); addEventListener('beforeinstallprompt', on); return () => removeEventListener('beforeinstallprompt', on); }, []);
+  const ready = useCanInstall();
   return (
     <>
       <Scene top as="header" className="on-paper min-h-[54rem] bg-card text-ink lg:min-h-[50rem]">
         <Layer y={8} className="-top-[10%] bottom-[-20%] left-0 w-[46%] lg:left-auto lg:right-0 lg:w-[38%]"><div className="absolute inset-0 bg-ink" /></Layer>
         <Layer y={-12} depth={34} className="-bottom-[3%] left-[2%] w-[96vw] lg:left-auto lg:right-[3%] lg:w-[min(52vw,52rem)]"><Art name="phone" eager className="w-full" /></Layer>
-        <div className="page relative pt-12 sm:pt-16"><h1 data-split className="display text-[26vw] max-lg:text-red lg:max-w-[60%] lg:text-[min(17vw,16rem)]">No app store</h1><div className="mt-6 max-w-sm bg-paper p-5"><p className="lead">PassVault installs straight from your browser and opens in its own window. There is no App Store or Play Store version yet.</p><div className="mt-5">{ready ? <button className="btn btn-red" onClick={async () => { await installEvent?.prompt(); installEvent = null; setReady(false); }}>Install PassVault</button> : <Start />}</div></div></div>
+        <div className="page relative pt-12 sm:pt-16"><h1 data-split className="display text-[26vw] max-lg:text-red lg:max-w-[60%] lg:text-[min(17vw,16rem)]">No app store</h1><div className="mt-6 max-w-sm bg-paper p-5"><p className="lead">PassVault installs straight from your browser and opens in its own window. There is no App Store or Play Store version yet.</p><div className="mt-5">{ready ? <button className="btn btn-red" onClick={() => install()}>Install PassVault</button> : <Start />}</div></div></div>
       </Scene>
       <ul className="grid sm:grid-cols-2">{PLACES.map(([t, d], i) => <li key={t} className={`grain min-h-72 p-7 sm:p-12 ${['bg-paper text-ink', 'bg-red text-paper', 'bg-ink text-paper', 'bg-card text-ink'][i]}`}><h2 className="display text-6xl sm:text-8xl">{t}</h2><p className="lead mt-5 max-w-md">{d}</p></li>)}</ul>
     </>

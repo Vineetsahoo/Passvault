@@ -18,7 +18,7 @@ const LegalPage = lazy(async () => ({ default: (await site()).LegalPage }));
 const legal = (k: keyof typeof LEGAL) => <LegalPage key={k} page={k} />;
 
 const NAMES: Record<string, string> = {
-  '/features': 'Features', '/how-it-works': 'How it works', '/pricing': 'Pricing', '/faq': 'Questions', '/blog': 'Blog', '/about': 'About', '/contact': 'Contact', '/download': 'Get the app', '/signin': 'Sign in', '/signup': 'Create your vault', '/recover': 'Recover your vault',
+  '/features': 'Features', '/how-it-works': 'How it works', '/pricing': 'Pricing', '/faq': 'Questions', '/blog': 'Blog', '/about': 'About', '/contact': 'Contact', '/download': 'Get the app', '/signin': 'Sign in', '/signup': 'Create your vault', '/recover': 'Recover your vault', '/link': 'Link this device', '/scan': 'Scan any code', '/email-alerts': 'Email alerts',
   ...Object.fromEntries(Object.entries(LEGAL).map(([k, v]) => [`/${k}`, v.title])), ...Object.fromEntries(FEATURES.map((f) => [`/features/${f.slug}`, f.name])), ...Object.fromEntries(POSTS.map((p) => [`/blog/${p.slug}`, p.title])),
 };
 function Root() {
@@ -41,9 +41,11 @@ const router = createBrowserRouter([{ element: <Root />, errorElement: <Crash />
     ...(Object.keys(LEGAL) as (keyof typeof LEGAL)[]).map((k) => ({ path: `/${k}`, element: legal(k) })),
     { path: '*', element: page(site, 'NotFound') },
   ] },
+  { path: '/scan', element: page(() => import('./pages/Scan.tsx')) },
+  { path: '/email-alerts', element: page(() => import('./app/LinkPages.tsx'), 'EmailAlerts') },
   { path: '/s/:id', element: page(() => import('./pages/Shared.tsx')) },
   { element: <VaultProvider><Outlet /></VaultProvider>, children: [
-    { path: '/signin', element: page(auth, 'SignIn') }, { path: '/signup', element: page(auth, 'SignUp') }, { path: '/recover', element: page(auth, 'Recover') },
+    { path: '/signin', element: page(auth, 'SignIn') }, { path: '/signup', element: page(auth, 'SignUp') }, { path: '/recover', element: page(auth, 'Recover') }, { path: '/link', element: page(() => import('./app/LinkPages.tsx'), 'LinkDevice') },
     { path: '/dashboard', element: page(() => import('./app/AppLayout.tsx')), children: [
       { index: true, element: page(() => import('./app/Overview.tsx')) },
       { path: 'passwords', element: page(vault, 'Passwords') }, { path: 'passes', element: page(vault, 'Passes') }, { path: 'documents', element: page(vault, 'Documents') }, { path: 'transactions', element: page(vault, 'Transactions') }, { path: 'sharing', element: page(vault, 'Sharing') },

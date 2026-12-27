@@ -1,3 +1,4 @@
+import { CODE_NAMES } from '../CodeImage.tsx';
 import type { PassInfo, Tone } from '../PassCard.tsx';
 import { formatDate } from '../lib/dates.ts';
 import type { Item, Kind } from '../lib/types.ts';
@@ -24,7 +25,8 @@ export const FIELDS: Record<Kind, FieldDef[]> = {
     { key: 'title', label: 'Name on the pass', required: true, placeholder: 'City Library' },
     { key: 'type', label: 'Type', options: PASS_TYPES, half: true },
     { key: 'tone', label: 'Colour', options: ['paper', 'card', 'red', 'ink'], half: true },
-    { key: 'code', label: 'Code to show at the counter', type: 'code', hint: 'Scan the QR code on your pass, or type its number.' },
+    { key: 'code', label: 'Code to show at the counter', type: 'code', hint: 'Scan the QR code or barcode on your pass, or type its number.' },
+    { key: 'format', label: 'Kind of code', options: Object.keys(CODE_NAMES), hint: 'Set for you when you scan.' },
     { key: 'holder', label: 'Name of the holder', half: true },
     { key: 'number', label: 'Pass or member number', half: true },
     { key: 'expiresOn', label: 'Valid until', type: 'date' },
@@ -49,13 +51,14 @@ export const FIELDS: Record<Kind, FieldDef[]> = {
   ],
 };
 export const NOUN: Record<Kind, string> = { password: 'password', pass: 'pass', document: 'document', transaction: 'transaction' };
-export const TONE_NAMES: Record<string, string> = { paper: 'White', card: 'Grey', red: 'Red', ink: 'Charcoal' };
+/** Values with a friendlier name on screen. */
+export const OPTION_NAMES: Record<string, string> = { ...CODE_NAMES, paper: 'White', card: 'Grey', red: 'Red', ink: 'Charcoal' };
 
 export const toPass = (item: Item): PassInfo => ({
-  type: item.data.type ?? 'Pass', title: item.data.title, tone: (item.data.tone as Tone) ?? 'paper', code: item.data.code,
+  type: item.data.type ?? 'Pass', title: item.data.title, tone: (item.data.tone as Tone) ?? 'paper', code: item.data.code, format: item.data.format,
   rows: ([['Holder', item.data.holder], ['Number', item.data.number], ['Valid until', item.data.expiresOn && formatDate(item.data.expiresOn)]] as [string, string | undefined][]).filter((r): r is [string, string] => Boolean(r[1])),
 });
 export const matches = (item: Item, query: string) => {
-  const { password: _, code: __, totp: ___, history: ____, ...rest } = item.data;
+  const { password: _, code: __, totp: ___, history: ____, format: _____, ...rest } = item.data;
   return Object.values(rest).some((v) => v?.toLowerCase().includes(query.trim().toLowerCase()));
 };

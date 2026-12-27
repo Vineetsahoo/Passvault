@@ -95,3 +95,53 @@ create table if not exists rate_limits (
   resets_at timestamptz not null
 );
 create index if not exists rate_limits_resets_idx on rate_limits(resets_at);
+
+-- Live sync: goes up on every change, so open devices know when to reload.
+alter table users add column if not exists vault_rev bigint not null default 0;
+
+-- Alerts outside the app. Both are off until the person turns them on.
+alter table users add column if not exists email_alerts boolean not null default false;
+alter table users add column if not exists email_token text;
+
+create table if not exists push_subscriptions (
+  session_id uuid primary key references sessions(id) on delete cascade,
+  user_id uuid not null references users(id) on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subscriptions_user_idx on push_subscriptions(user_id);
+
+-- When to send a reminder, and for which item. Never its name: the server can't read that.
+create table if not exists reminders (
+  item_id uuid not null references items(id) on delete cascade,
+  user_id uuid not null references users(id) on delete cascade,
+  send_at timestamptz not null,
+  days_left integer not null check (days_left between 0 and 90),
+  primary key (item_id, days_left)
+);
+create index if not exists reminders_send_idx on reminders(send_at);
+create index if not exists reminders_user_idx on reminders(user_id);
+
+-- Linking a device by QR code. The vault key is locked with a secret that exists only inside the QR code.
+create table if not exists pairings (
+  id uuid primary key,
+  user_id uuid not null references users(id) on delete cascade,
+  session_id uuid not null references sessions(id) on delete cascade,
+  proof_hash text not null,
+  key_blob jsonb not null,
+  claim_hash text,
+  device text,
+  number integer,
+  approved boolean not null default false,
+  expires_at timestamptz not null
+);
+create index if not exists pairings_user_idx on pairings(user_id);
+create index if not exists pairings_session_idx on pairings(session_id);
+
+-- Keys the server makes for itself the first time it needs them.
+create table if not exists app_keys (
+  name text primary key,
+  value jsonb not null
+);

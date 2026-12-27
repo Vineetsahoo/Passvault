@@ -6,6 +6,7 @@ import { useVault } from '../lib/store.tsx';
 import { Field, Form, Modal, Select } from '../ui.tsx';
 import { NewPassword, RecoveryCode } from './AuthPages.tsx';
 import { CopyButton } from './ItemDialog.tsx';
+import { ThisDevice } from './LinkPages.tsx';
 
 const GROUPS: [string, [string, string, string?][]][] = [
   ['Personal', [['phone', 'Phone', 'tel'], ['birth', 'Date of birth', 'date'], ['nationality', 'Nationality'], ['gender', 'Gender'], ['marital', 'Marital status']]],
@@ -50,6 +51,7 @@ export function Settings() {
         <Field label="Lock the vault after"><Select value={vault.prefs.autoLockMinutes} onChange={(e) => save({ autoLockMinutes: Number(e.target.value) })}>{[1, 5, 15, 30, 60, 240].map((m) => <option key={m} value={m}>{m < 60 ? `${m} minute${m > 1 ? 's' : ''}` : `${m / 60} hour${m > 60 ? 's' : ''}`} without use</option>)}</Select></Field>
         <Field label="Remind me before something expires"><Select value={vault.prefs.remindDays} onChange={(e) => save({ remindDays: Number(e.target.value) })}>{[7, 14, 30, 60, 90].map((d) => <option key={d} value={d}>{d} days before</option>)}</Select></Field>
       </div>
+      <ThisDevice />
       <h2 className="display mt-12 text-4xl">Security</h2>
       <div className="mt-2 border-t border-rule">
         {row('Master password', 'Changing it signs you out on every other device.', 'Change', 'password')}

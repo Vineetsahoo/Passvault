@@ -61,6 +61,13 @@ export const useVaultKey = importKey;
 export const newShareKey = () => toB64(randomBytes(32));
 export const importShareKey = (text: string) => importKey(fromB64(text));
 
+/* ── A device link: the QR code carries a random secret, which splits the same way a password does. ── */
+export async function deriveFromLink(secret: string): Promise<Derived> {
+  const hkdf = await crypto.subtle.importKey('raw', fromB64(secret), 'HKDF', false, ['deriveBits']);
+  const expand = (info: string) => crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: encoder.encode(info) }, hkdf, 256);
+  return { authHash: toB64(await expand('link-proof')), wrappingKey: await importKey(new Uint8Array(await expand('link-wrap'))) };
+}
+
 /** Unbiased random integer below max. */
 export function randomInt(max: number) {
   const limit = Math.floor(0x100000000 / max) * max;
