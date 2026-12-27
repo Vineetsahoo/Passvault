@@ -3,7 +3,7 @@ import { strength } from './passwords.ts';
 import type { HistoryEvent, Item, Prefs } from './types.ts';
 
 export type Alert = { id: string; group: 'expiry' | 'security' | 'sign-in'; title: string; body: string; urgent: boolean; to: string; at?: string };
-export const LINK: Record<Item['kind'], string> = { password: '/dashboard/passwords', pass: '/dashboard/passes', document: '/dashboard/documents', transaction: '/dashboard/transactions' };
+export const LINK: Record<Item['kind'], string> = { password: '/dashboard/passwords', pass: '/dashboard/passes', document: '/dashboard/documents' };
 
 export function passwordHealth(items: Item[]) {
   const passwords = items.filter((i) => i.kind === 'password' && i.data.password);
@@ -30,7 +30,7 @@ export function buildAlerts(items: Item[], events: HistoryEvent[], prefs: Prefs)
   if (weak.length) security.push({ id: `weak:${weak.length}`, group: 'security', title: `${weak.length} weak password${weak.length > 1 ? 's' : ''}`, body: 'Replace them with generated ones.', urgent: true, to: '/dashboard/monitoring' });
   if (reused.length) security.push({ id: `reused:${reused.length}`, group: 'security', title: `${reused.length} passwords are reused`, body: 'One leak would open every account that shares it.', urgent: true, to: '/dashboard/monitoring' });
   const signIns = events.filter((e) => ['signin', 'device.linked', 'signin.failed', 'account.recovered', 'share.opened'].includes(e.type)).slice(0, 20).map((e): Alert => ({
-    id: `ev:${e.id}`, group: 'sign-in', urgent: e.type === 'signin.failed' || e.type === 'account.recovered', to: '/dashboard/history', at: e.at,
+    id: `ev:${e.id}`, group: 'sign-in', urgent: e.type === 'signin.failed' || e.type === 'account.recovered', to: e.type === 'share.opened' ? '/dashboard/sharing' : '/dashboard/devices', at: e.at,
     title: { signin: 'New sign-in', 'device.linked': 'Device linked by QR code', 'signin.failed': 'Failed sign-in attempt', 'account.recovered': 'Account recovered', 'share.opened': 'Shared link opened' }[e.type]!,
     body: `${e.device ?? 'Unknown device'}, ${formatTime(e.at)}`,
   }));

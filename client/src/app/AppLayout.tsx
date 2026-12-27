@@ -8,11 +8,11 @@ import { Logo, Modal, Tabs } from '../ui.tsx';
 import { Locked } from './AuthPages.tsx';
 import { matches } from './fields.ts';
 
-/** Thirteen pages sit under five places. Each place shows its pages as tabs. */
+/** Eleven pages sit under five places. Each place shows its pages as tabs. */
 const PLACES = [
   { name: 'Home', icon: 'home', pages: [['/dashboard', 'Overview']] },
-  { name: 'Vault', icon: 'pass', pages: [['/dashboard/passwords', 'Passwords'], ['/dashboard/passes', 'Passes'], ['/dashboard/documents', 'Documents'], ['/dashboard/transactions', 'Transactions'], ['/dashboard/sharing', 'Sharing']] },
-  { name: 'Activity', icon: 'notifications', pages: [['/dashboard/notifications', 'Notifications'], ['/dashboard/monitoring', 'Security check'], ['/dashboard/history', 'History']] },
+  { name: 'Vault', icon: 'pass', pages: [['/dashboard/passwords', 'Passwords'], ['/dashboard/passes', 'Passes'], ['/dashboard/documents', 'Documents'], ['/dashboard/sharing', 'Sharing']] },
+  { name: 'Activity', icon: 'notifications', pages: [['/dashboard/notifications', 'Notifications'], ['/dashboard/monitoring', 'Security check']] },
   { name: 'Backup', icon: 'backup', pages: [['/dashboard/backup', 'Backups'], ['/dashboard/devices', 'Devices and sync']] },
   { name: 'Account', icon: 'profile', pages: [['/dashboard/user-profile', 'Profile'], ['/dashboard/settings', 'Settings']] },
 ] as const;
@@ -68,7 +68,7 @@ export default function AppLayout() {
         <button className={`${item} mb-3 hover:bg-coal`} onClick={() => vault.signOut().catch(() => vault.toast('Signed out on this device only. We could not reach the server.', true))}><Glyph name="out" size={20} />Sign out</button>
       </aside>
       <header className="flex items-center justify-between border-b border-rule px-5 py-2 lg:hidden">
-        <Link to="/" aria-label="PassVault home"><Logo /></Link>
+        <Link to="/" aria-label="PassVault home"><Logo className="[&>span]:hidden xs:[&>span]:inline" /></Link>
         <div className="-mr-3 flex"><Link to="/scan" className="icon-btn bg-red" aria-label="Scan a code"><Glyph name="scan" size={20} /></Link><button className="icon-btn" aria-label="Find" onClick={() => setFinding(true)}><Glyph name="search" size={20} /></button><button className="icon-btn" aria-label="Lock vault" onClick={vault.lock}><Glyph name="lock" size={20} /></button><button className="icon-btn" aria-label="Sign out" onClick={() => vault.signOut().catch(() => {})}><Glyph name="out" size={20} /></button></div>
       </header>
       <main id="content" className="min-w-0 px-5 pb-28 pt-2 sm:px-8 lg:pb-12">

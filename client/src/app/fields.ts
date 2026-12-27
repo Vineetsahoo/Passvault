@@ -8,7 +8,6 @@ export type FieldDef = { key: string; label: string; type?: 'text' | 'date' | 'u
 export const PASSWORD_CATEGORIES = ['Account', 'Work', 'Finance', 'Social', 'Shopping', 'Wi-Fi', 'Licence', 'Other'];
 export const PASS_TYPES = ['Ticket', 'Boarding pass', 'Membership', 'Loyalty card', 'ID card', 'Gym pass', 'Parking pass', 'Gift card', 'Other pass'];
 export const DOC_TYPES = ['Passport', 'Driving licence', 'National ID', 'Insurance', 'Warranty', 'Certificate', 'Invoice', 'Other document'];
-export const MONEY_CATEGORIES = ['Subscription', 'Travel', 'Tickets', 'Membership', 'Shopping', 'Bills', 'Salary', 'Refund', 'Other'];
 
 export const FIELDS: Record<Kind, FieldDef[]> = {
   password: [
@@ -41,16 +40,8 @@ export const FIELDS: Record<Kind, FieldDef[]> = {
     { key: 'file', label: 'File', type: 'file', hint: 'A photo or PDF up to 2 MB. It is encrypted before upload.' },
     { key: 'notes', label: 'Notes', type: 'textarea' },
   ],
-  transaction: [
-    { key: 'title', label: 'Description', required: true, placeholder: 'Gym renewal' },
-    { key: 'direction', label: 'Type', options: ['Spent', 'Received'], half: true },
-    { key: 'amount', label: 'Amount in ₹', type: 'number', required: true, half: true },
-    { key: 'category', label: 'Category', options: MONEY_CATEGORIES, half: true },
-    { key: 'date', label: 'Date', type: 'date', required: true, half: true },
-    { key: 'notes', label: 'Notes', type: 'textarea' },
-  ],
 };
-export const NOUN: Record<Kind, string> = { password: 'password', pass: 'pass', document: 'document', transaction: 'transaction' };
+export const NOUN: Record<Kind, string> = { password: 'password', pass: 'pass', document: 'document' };
 /** Values with a friendlier name on screen. */
 export const OPTION_NAMES: Record<string, string> = { ...CODE_NAMES, paper: 'White', card: 'Grey', red: 'Red', ink: 'Charcoal' };
 

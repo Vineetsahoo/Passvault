@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Tile, type TileName } from '../icons.tsx';
 import { api } from '../lib/api.ts';
 import { install, useCanInstall } from '../lib/device.ts';
-import { FAQ as QUESTIONS, LEGAL, POSTS, STEPS } from '../site/content.ts';
+import { FAQ as QUESTIONS, LEGAL, STEPS } from '../site/content.ts';
 import Keeper from '../site/Keeper.tsx';
 import { Art, Layer, Pen, Scene, Torn } from '../site/Motion.tsx';
+import ScrollStack from '../site/ScrollStack.tsx';
 import { Field, Form, Select, TextArea } from '../ui.tsx';
 
 const Start = ({ className = 'btn-red' }) => <Link className={`btn ${className}`} to="/signup">Create your vault</Link>;
@@ -20,40 +21,10 @@ export const HowItWorks = () => (
       <div className="page relative flex min-h-[inherit] flex-col justify-end pb-12 pt-10 lg:h-full lg:justify-between lg:pt-16"><h1 data-split className="display text-[24vw] max-lg:mix-blend-difference lg:max-w-[52%] lg:text-[min(10vw,10rem)]">Up the stairs, through the lock</h1>
         <div className="mt-6 max-w-sm bg-ink p-5 lg:mt-0"><p className="lead">Four steps, about ten minutes. You choose one password. Your browser does the locking.</p><div className="mt-5"><Start /></div></div></div>
     </Scene>
-    <ol>{STEPS.map(([t, d], i) => (
-      <li key={t} className="sticky top-16"><div className={`grain min-h-[30rem] border-t-2 border-ink sm:min-h-[calc(100svh-4rem)] ${SHEETS[i][0]}`}><div className="page flex min-h-[inherit] flex-col justify-between gap-10 py-10 sm:py-16"><div className="flex items-start justify-between gap-6"><span className="display text-[40vw] sm:text-[min(30vw,27rem)]">{i + 1}</span><Tile name={SHEETS[i][1]} className="h-24 w-24 sm:h-56 sm:w-56" /></div><div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:items-end"><h2 className="display text-6xl sm:text-8xl">{t}</h2><p className="lead max-w-md">{d}</p></div></div></div></li>))}</ol>
+    <ScrollStack sheets={STEPS.map(([t, d], i) => ({ key: t, className: `min-h-[calc(100svh-4rem)] ${SHEETS[i][0]}`, content: <div className="page flex min-h-[inherit] flex-col justify-between gap-10 py-10 sm:py-14"><div className="flex items-start justify-between gap-6"><span className="display text-[40vw] sm:text-[min(28vw,48svh)]">{i + 1}</span><Tile name={SHEETS[i][1]} className="h-24 w-24 sm:h-[min(14rem,28svh)] sm:w-[min(14rem,28svh)]" /></div><div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:items-end"><h2 className="display text-6xl sm:text-8xl">{t}</h2><p className="lead max-w-md">{d}</p></div></div> }))} />
     <section className="relative bg-ink py-24 sm:py-32"><div className="page grid gap-8 lg:grid-cols-2"><h2 className="display text-[17vw] lg:text-[8rem]">What happens to your data</h2><div className="lead grid content-end gap-5 text-ash"><p>Your master password never leaves your device. It is turned into two separate keys: one proves who you are, the other unlocks your vault.</p><p>Each item is encrypted by itself, then sent. When you open the vault somewhere else, the scrambled copies come back and are unlocked there.</p><p><Link className="link font-semibold text-paper" to="/security">Read the full security page</Link></p></div></div></section>
   </>
 );
-
-/* ── Pricing: one real ticket, two that haven't been printed yet. ── */
-const PLANS = [
-  { name: 'Personal', month: '₹0', year: '₹0', text: 'Everything PassVault does today.', list: ['Passwords, passes and transactions, up to 2,000 items', 'About 18 MB of encrypted documents', 'Unlimited devices', 'Share links that close', 'Backups and security check'], ready: true },
-  { name: 'Pro', month: '₹299', year: '₹2,990', text: 'For people who store a lot.', list: ['More document storage', 'Family sharing', 'Email reminders', 'Priority support'], ready: false },
-  { name: 'Team', month: '₹999', year: '₹9,990', text: 'For small companies.', list: ['Everything in Pro', 'Shared vaults', 'Roles and access rules', 'Team activity log'], ready: false },
-];
-export function Pricing() {
-  const [yearly, setYearly] = useState(false);
-  return (
-    <>
-      <Scene top as="header" className="bg-ink pb-72 pt-14 sm:pb-80 sm:pt-20">
-        <Layer y={24} depth={26} className="-left-[14%] top-[16%] w-[150vw] sm:left-[24%] sm:top-[-4%] sm:w-[84vw]"><Art name="ribbon" eager className="w-full" /></Layer>
-        <div className="page relative"><h1 data-split className="display text-[36vw] sm:text-[min(25vw,23rem)]">Free today</h1><p className="lead mt-6 max-w-lg bg-ink/80">Personal is the whole product and costs nothing. Pro and Team are planned and not on sale yet, so their prices may change.</p></div>
-      </Scene>
-      <section className="grain on-paper bg-paper pb-20 text-ink sm:pb-28"><div className="page">
-        <div className="-mt-60 grid gap-5 lg:grid-cols-[1.35fr_1fr_1fr] lg:items-end">{PLANS.map((p) => (
-          <div key={p.name} className="shade"><section className={`ticket grain flex flex-col p-7 pb-0 sm:p-9 sm:pb-0 ${p.ready ? 'min-h-[40rem] bg-red text-paper' : 'min-h-[34rem] bg-card'}`} style={{ '--tear': 'calc(100% - 7rem)', '--bite': '1.100rem' } as React.CSSProperties}>
-            <h2 className="display text-6xl sm:text-7xl">{p.name}</h2><p className="mt-1 font-serif text-lg">{p.text}</p>
-            <p className="mt-5"><span className={`display ${p.ready ? 'text-[9rem]' : 'text-7xl'}`}>{yearly ? p.year : p.month}</span>{p.month !== '₹0' && <span className="font-serif text-lg"> a {yearly ? 'year' : 'month'}</span>}</p>
-            <ul className="mt-6 grow">{p.list.map((l) => <li key={l} className={`border-t py-2.5 ${p.ready ? 'border-paper/40' : 'border-ink/25'}`}>{l}</li>)}</ul><span className="tear" />
-            <div className="grid h-28 place-items-center">{p.ready ? <Start className="btn-paper w-full" /> : <Link className="btn btn-line-ink w-full" to="/contact?topic=Plans">Tell me when it's ready</Link>}</div>
-          </section></div>))}</div>
-        <div role="group" aria-label="Billing period" className="mt-8 inline-flex border-2 border-ink">{[['Monthly', false], ['Yearly, two months free', true]].map(([t, y]) => <button key={String(t)} aria-pressed={yearly === y} onClick={() => setYearly(Boolean(y))} className={`min-h-11 px-4 font-semibold ${yearly === y ? 'bg-ink text-paper' : ''}`}>{t}</button>)}</div>
-        <div className="mt-20 grid gap-6 lg:grid-cols-[1fr_1.6fr]"><h2 className="display text-6xl sm:text-7xl">Fine print, in large print</h2><Accordion list={QUESTIONS[2][1]} /></div>
-      </div></section>
-    </>
-  );
-}
 
 /* ── Questions: the key to everything. ── */
 export const FAQ = () => (
@@ -67,38 +38,6 @@ export const FAQ = () => (
     <section className="grain on-paper bg-paper py-24 text-ink sm:py-32"><div className="page grid gap-20">{QUESTIONS.map(([group, list]) => <section key={group} className="grid gap-6 lg:grid-cols-[1fr_2fr]"><h2 className="display text-6xl sm:text-7xl">{group}</h2><Accordion list={list} /></section>)}</div></section>
   </>
 );
-
-/* ── Blog: a rack of magazine covers. ── */
-const COVERS: Record<string, { ground: string; art: ReactNode }> = {
-  'getting-started': { ground: 'bg-red text-paper', art: <Art name="padlock" className="shade absolute -bottom-[14%] right-[-6%] w-[66%] rotate-6" /> },
-  'password-habits': { ground: 'bg-paper text-ink', art: <Art name="key" className="shade absolute bottom-[4%] left-[-16%] w-[132%] -rotate-[28deg]" /> },
-  'two-step-sign-in': { ground: 'bg-ink text-paper', art: <Art name="phone" className="absolute -bottom-[4%] left-[8%] w-[92%]" /> },
-  'whats-new': { ground: 'bg-card text-ink', art: <><span className="absolute bottom-[14%] left-[20%] aspect-square w-[62%] rounded-full bg-red" /><Art name="mountain" className="absolute -bottom-[2%] left-[-60%] w-[230%]" /></> },
-  'digital-identity': { ground: 'bg-red text-paper', art: <Keeper className="absolute -bottom-[34%] left-[6%] w-[90%]" /> },
-  teams: { ground: 'bg-ink text-paper', art: <Art name="cube" className="absolute bottom-[-2%] left-[8%] w-[84%]" /> },
-};
-export function Blog() {
-  const [category, setCategory] = useState('All');
-  const shown = POSTS.filter((p) => category === 'All' || p.category === category);
-  return (
-    <section className="grain on-paper bg-paper pb-24 pt-10 text-ink sm:pt-14"><div className="page">
-      <div className="flex flex-wrap items-end justify-between gap-6 border-b-8 border-ink pb-5"><h1 className="display text-[30vw] sm:text-[min(21vw,20rem)]">The key</h1><div className="max-w-xs"><p className="lead">Short reads on keeping your accounts and documents safe.</p><div role="group" aria-label="Category" className="mt-4 flex flex-wrap gap-2">{['All', 'Security', 'Guides', 'Updates'].map((c) => <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)} className={`btn btn-small border-2 border-ink ${category === c ? 'bg-ink text-paper' : ''}`}>{c}</button>)}</div></div></div>
-      <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{shown.map((p) => <li key={p.slug}><Link to={`/blog/${p.slug}`} className="group block"><div className={`grain relative aspect-[3/4] overflow-hidden ${COVERS[p.slug].ground} ${COVERS[p.slug].ground.includes('bg-paper') ? 'border-2 border-ink' : ''}`} style={{ containerType: 'inline-size' }}><div className="absolute inset-0 transition-transform duration-500 ease-[cubic-bezier(.23,1,.32,1)] md:group-hover:scale-[1.04]">{COVERS[p.slug].art}</div><div className="absolute inset-x-[6cqw] top-[6cqw]"><p className="font-serif text-[4.600cqw]">{p.category}</p><h2 className="display mt-1 text-[14.500cqw]">{p.title}</h2></div></div><p className="mt-3 font-serif text-lg leading-snug group-hover:text-red">{p.excerpt}</p></Link></li>)}</ul>
-    </div></section>
-  );
-}
-export function BlogPost() {
-  const { slug } = useParams(), i = POSTS.findIndex((p) => p.slug === slug);
-  if (i < 0) return <NotFound />;
-  const post = POSTS[i], next = POSTS[(i + 1) % POSTS.length], cover = COVERS[post.slug];
-  return (
-    <article className="grain on-paper bg-paper text-ink">
-      <header className="grid lg:grid-cols-[1.25fr_1fr]"><div className="flex flex-col justify-end px-5 py-12 sm:px-10 lg:min-h-[40rem] lg:py-14 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))]"><p className="font-serif text-xl">{post.category}</p><h1 className="display mt-3 text-[17vw] lg:text-[min(8.500vw,8rem)]">{post.title}</h1><p className="lead mt-6 max-w-md">{post.excerpt}</p></div><div className={`grain relative min-h-[24rem] overflow-hidden lg:min-h-0 ${cover.ground} ${cover.ground.includes('bg-paper') ? '!bg-card' : ''}`}><div className="absolute inset-0 mx-auto max-w-[34rem]">{cover.art}</div></div></header>
-      <div className="mx-auto grid max-w-[38rem] gap-11 px-5 py-16 sm:py-24">{post.body.map(([h, t], k) => <section key={h}><h2 className="display text-5xl">{h}</h2><p className={`mt-4 font-serif text-[1.350rem] leading-[1.500] ${k === 0 ? 'first-letter:float-left first-letter:mr-2 first-letter:font-sans first-letter:text-[4.600rem] first-letter:font-black first-letter:leading-[0.78] first-letter:text-red' : ''}`}>{t}</p></section>)}</div>
-      <Link to={`/blog/${next.slug}`} className="grain block bg-ink py-12 text-paper hover:bg-red focus-visible:-outline-offset-8"><span className="page block"><span className="font-serif text-xl">Next</span><span className="display block text-5xl sm:text-8xl">{next.title}</span></span></Link>
-    </article>
-  );
-}
 
 /* ── About: a long corridor and a short statement. ── */
 export const About = () => (
@@ -115,7 +54,7 @@ export const About = () => (
 
 /* ── Contact: a postcard. ── */
 export function Contact() {
-  const topics = ['General', 'Help', 'Security', 'Plans', 'Privacy'], asked = new URLSearchParams(location.search).get('topic') ?? '';
+  const topics = ['General', 'Help', 'Security', 'Privacy'], asked = new URLSearchParams(location.search).get('topic') ?? '';
   const [form, setForm] = useState({ name: '', email: '', topic: topics.includes(asked) ? asked : 'General', message: '' }), [sent, setSent] = useState(false);
   const set = (k: string) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
   return (

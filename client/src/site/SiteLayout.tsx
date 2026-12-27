@@ -1,15 +1,16 @@
 import { Glyph, Tile, type TileName } from '../icons.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import StaggeredMenu, { type MenuLink } from './StaggeredMenu.tsx';
 import { hasSession } from '../lib/store.tsx';
 import { Logo } from '../ui.tsx';
 import { FEATURES } from './content.ts';
 import { LOOKS } from './Posters.tsx';
 import { ScrollTrigger } from './Motion.tsx';
 
-const MORE: [string, string, string][] = [['/scan', 'Scan any code', 'Free, no account needed'], ['/about', 'About', 'Why this exists'], ['/blog', 'Blog', 'Short guides on staying secure'], ['/faq', 'Questions', 'Answers before you ask'], ['/contact', 'Contact', 'Send us a message'], ['/download', 'Get the app', 'Add it to your home screen'], ['/security', 'Security', 'How the encryption works']];
+const PAGES: MenuLink[] = [{ to: '/features', name: 'Features' }, { to: '/how-it-works', name: 'How it works' }, { to: '/scan', name: 'Scan a code' }, { to: '/faq', name: 'Questions' }, { to: '/about', name: 'About' }, { to: '/download', name: 'Get the app' }, { to: '/contact', name: 'Contact' }];
 const PRODUCT = FEATURES.map((f): [string, string, string] => [`/features/${f.slug}`, f.name, f.short]);
-const ICON: Record<string, TileName> = { ...Object.fromEntries(FEATURES.map((f) => [`/features/${f.slug}`, LOOKS[f.slug].icon])), '/scan': 'scan', '/about': 'home', '/blog': 'document', '/faq': 'password', '/contact': 'sharing', '/download': 'devices', '/security': 'monitoring' };
+const ICON: Record<string, TileName> = { ...Object.fromEntries(FEATURES.map((f) => [`/features/${f.slug}`, LOOKS[f.slug].icon])) };
 
 function Dropdown({ name, links, all }: { name: string; links: [string, string, string][]; all?: [string, string] }) {
   const [open, setOpen] = useState(false), ref = useRef<HTMLDivElement>(null), { pathname } = useLocation();
@@ -29,11 +30,14 @@ function Dropdown({ name, links, all }: { name: string; links: [string, string, 
 }
 
 function Navbar() {
-  const [open, setOpen] = useState(false), { pathname } = useLocation(), session = hasSession();
-  useEffect(() => setOpen(false), [pathname]);
-  useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [open]);
-  const flat = 'flex min-h-11 items-center px-3 font-semibold hover:text-signal';
-  const group = (title: string, links: [string, string, ...string[]][]) => <div><p className="mb-1 text-sm text-ash">{title}</p><ul className="grid grid-cols-2 gap-x-5">{links.map(([to, name]) => <li key={to}><Link to={to} className="flex min-h-14 items-center gap-3 font-semibold">{ICON[to] && <Tile name={ICON[to]} className="h-10 w-10" />}{name}</Link></li>)}</ul></div>;
+  const session = hasSession(), line = useRef<HTMLSpanElement>(null), { pathname } = useLocation();
+  /* A thin line under the bar shows how far down the page you are. */
+  useEffect(() => {
+    const draw = () => { const max = document.documentElement.scrollHeight - innerHeight; if (line.current) line.current.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`; };
+    draw(); addEventListener('scroll', draw, { passive: true }); addEventListener('resize', draw);
+    return () => { removeEventListener('scroll', draw); removeEventListener('resize', draw); };
+  }, [pathname]);
+  const flat = ({ isActive }: { isActive: boolean }) => `under flex min-h-11 items-center px-3 font-semibold ${isActive ? 'here' : ''}`;
   return (
     <header className="sticky top-0 z-40 border-b border-rule bg-ink">
       <div className="page flex h-16 items-center justify-between gap-4">
@@ -41,25 +45,22 @@ function Navbar() {
         <nav aria-label="Main" className="hidden items-center lg:flex">
           <Dropdown name="Product" links={PRODUCT} all={['/features', 'See all features']} />
           <NavLink className={flat} to="/how-it-works">How it works</NavLink>
-          <NavLink className={flat} to="/pricing">Pricing</NavLink>
-          <Dropdown name="More" links={MORE} />
+          <NavLink className={flat} to="/scan">Scan a code</NavLink>
+          <NavLink className={flat} to="/faq">Questions</NavLink>
         </nav>
         <div className="flex items-center gap-2">
           {session ? <Link className="btn btn-red btn-small" to="/dashboard">Open vault</Link> : <><Link className="btn btn-small hidden hover:text-signal sm:inline-flex" to="/signin">Sign in</Link><Link className="btn btn-red btn-small" to="/signup">Create vault</Link></>}
-          <button className="icon-btn -mr-2 lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <Glyph name="close" /> : <Glyph name="menu" />}</button>
+          <StaggeredMenu links={PAGES} session={session} tiles={PRODUCT.map(([to, name]) => ({ to, name, icon: ICON[to] }))} />
         </div>
       </div>
-      {open && <nav aria-label="Main" className="rise fixed inset-x-0 bottom-0 top-16 grid content-start gap-7 overflow-y-auto bg-ink px-5 py-7 lg:hidden">
-        {group('Product', PRODUCT)}{group('More', [['/features', 'All features'], ['/how-it-works', 'How it works'], ['/pricing', 'Pricing'], ...MORE])}
-        {!session && <Link className="btn btn-line" to="/signin">Sign in</Link>}
-      </nav>}
+      <span ref={line} aria-hidden="true" className="absolute inset-x-0 -bottom-px h-0.5 origin-left scale-x-0 bg-red" />
     </header>
   );
 }
 
 const FOOT: [string, [string, string][]][] = [
   ['Product', [['/features', 'All features'], ...PRODUCT.map(([to, n]): [string, string] => [to, n])]],
-  ['Learn', [['/how-it-works', 'How it works'], ['/pricing', 'Pricing'], ['/faq', 'Questions'], ['/blog', 'Blog'], ['/scan', 'Scan any code'], ['/download', 'Get the app']]],
+  ['Learn', [['/how-it-works', 'How it works'], ['/faq', 'Questions'], ['/scan', 'Scan any code'], ['/download', 'Get the app']]],
   ['Company', [['/about', 'About'], ['/contact', 'Contact'], ['https://github.com/Vineetsahoo/Passvault', 'GitHub']]],
   ['Legal', [['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/cookies', 'Cookies'], ['/security', 'Security']]],
 ];
@@ -85,12 +86,15 @@ function CookieNotice() {
 }
 
 export default function SiteLayout() {
-  const { pathname } = useLocation();
+  const { pathname } = useLocation(), first = useRef(pathname), moved = useRef(false);
+  if (pathname !== first.current) moved.current = true;
   useEffect(() => { scrollTo(0, 0); const t = setTimeout(() => ScrollTrigger.refresh(), 400); return () => clearTimeout(t); }, [pathname]);
   return (
     <>
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-paper focus:p-3 focus:text-ink">Skip to content</a>
       <Navbar /><main id="content" className="overflow-x-clip"><Outlet /></main><Footer /><CookieNotice />
+      {/* Two sheets lift off the new page. Never on the first load, where it would only be in the way. */}
+      {moved.current && <div key={pathname} aria-hidden="true" className="curtain"><span /><span /></div>}
     </>
   );
 }

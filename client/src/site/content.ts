@@ -35,40 +35,10 @@ export const FAQ: [string, [string, string][]][] = [
     ['Do you support two-step sign-in?', 'Yes, with any authenticator app. Turn it on under Settings. We do not offer SMS codes.'],
     ['Has the code been audited?', 'Not by an outside firm yet. The source code is public on GitHub, so anyone can check how it works.'],
   ]],
-  ['Plans', [
-    ['What does it cost?', 'Nothing today. Paid plans are planned, and the pricing page shows what they may include. You won\'t be charged without choosing a plan.'],
-    ['Can I leave and take my data?', 'Yes. Export your passwords, transactions and history as CSV files, download your documents, then delete your account. Deletion is immediate.'],
+  ['Cost and leaving', [
+    ['What does it cost?', 'Nothing. PassVault is free, there is no card to enter, and nothing in it is locked behind a payment.'],
+    ['Can I leave and take my data?', 'Yes. Export your passwords as a CSV file, download your documents, then delete your account. Deletion is immediate.'],
   ]],
-];
-
-export type Post = { slug: string; title: string; category: string; excerpt: string; body: [string, string][] };
-export const POSTS: Post[] = [
-  { slug: 'getting-started', title: 'Getting started with PassVault', category: 'Guides', excerpt: 'Set up your vault in ten minutes, in the order that matters.', body: [
-    ['Start with the recovery code', 'Before you add anything, put your recovery code somewhere you would look in an emergency: with your passport, or in a drawer at home. Not in your email.'],
-    ['Import, then clean up', 'Bring in passwords from your browser with a CSV file and delete the file straight after. Then open the security check. It lists weak and reused passwords so you can fix the worst ones first.'],
-    ['Add the things that expire', 'Passport, licence, insurance, gym, travel card. Give each one a date. This is the part most people are glad they did.'],
-    ['Turn on two-step sign-in', 'It takes a minute and means a stolen master password is not enough by itself.'] ] },
-  { slug: 'password-habits', title: 'Best practices for password management', category: 'Security', excerpt: 'Four habits that do most of the work.', body: [
-    ['Use a different password everywhere', 'When a site leaks, attackers try the same email and password on other sites. A unique password turns a big problem into a small one.'],
-    ['Let the generator choose', 'People are predictable. A generated 20-character password is not, and you never have to remember it.'],
-    ['Make the master password long', 'Four or five unrelated words are easier to remember than a short jumble of symbols, and harder to guess.'],
-    ['Change passwords for a reason', 'Changing them on a schedule tends to produce weaker ones. Change a password when it is weak, reused or leaked.'] ] },
-  { slug: 'two-step-sign-in', title: 'Understanding two-factor authentication', category: 'Security', excerpt: 'What the six digits do, and what they don\'t.', body: [
-    ['Something you know, something you have', 'Your password is the first. The second is a secret stored in an authenticator app on your phone. The app combines it with the time to make a new code every 30 seconds.'],
-    ['Why not SMS?', 'Phone numbers can be moved to another SIM by a determined attacker. App codes never travel over the phone network.'],
-    ['What it does not stop', 'A convincing fake site can ask for your code and use it straight away. Check the address before you type.'] ] },
-  { slug: 'whats-new', title: 'PassVault 2.0: what\'s new', category: 'Updates', excerpt: 'A new design, and encryption that happens on your device.', body: [
-    ['Encrypted in the browser', 'The biggest change is one you can\'t see. Your vault is now locked before it is sent, so our server never holds anything it could read.'],
-    ['Thirteen pages, five places', 'The dashboard is grouped into Home, Vault, Activity, Backup and Account. Press Ctrl K or Command K to jump to anything.'],
-    ['A security check with real answers', 'It looks for weak and reused passwords on your device, and can compare them with a public list of leaked ones without revealing them.'] ] },
-  { slug: 'digital-identity', title: 'Securing your digital identity', category: 'Security', excerpt: 'Your email account matters more than your bank password.', body: [
-    ['Protect the email account first', 'Almost every other account can be reset through it. Give it your best password and turn on two-step sign-in.'],
-    ['Share less of a document', 'When someone asks for ID, ask what they need. Cover the numbers they don\'t. When you send a copy, use a link that closes.'],
-    ['Know what you own', 'Keep a list of your accounts. You can\'t close one you have forgotten.'] ] },
-  { slug: 'teams', title: 'Password manager for teams', category: 'Guides', excerpt: 'How a small team can share access today.', body: [
-    ['Share with links, not chat', 'A password pasted in a chat stays there for years. A share link that opens once leaves nothing behind.'],
-    ['One owner for each shared account', 'Decide who keeps the master copy. They send links, and they change the password when someone leaves.'],
-    ['What we don\'t have yet', 'PassVault has no shared team vaults today. They are part of the planned Team plan. If that matters to you, tell us what you need.'] ] },
 ];
 
 export type Legal = { title: string; intro: string; sections: [string, string[]][] };

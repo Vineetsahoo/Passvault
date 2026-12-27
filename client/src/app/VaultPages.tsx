@@ -17,19 +17,18 @@ const EMPTY: Record<Kind, [string, string]> = {
   password: ['No passwords yet', 'Add one, or import a CSV file from Chrome, Edge or Firefox.'],
   pass: ['No passes yet', 'Add a ticket, membership or loyalty card. Scan its QR code or barcode with your camera.'],
   document: ['No documents yet', 'Keep your passport, licence and warranties here, with their expiry dates.'],
-  transaction: ['No transactions yet', 'Note what you spend on tickets, renewals and memberships.'],
 };
 const Expiry = ({ date }: { date?: string }) => (date ? <span className={`text-sm font-semibold ${daysUntil(date) <= 7 ? 'text-signal' : 'text-ash'}`}>{expiryText(date)}</span> : null);
 
 /** Search, filter, sort and add: shared by every kind of item. */
-function Collection({ kind, title, groupBy, tools, summary, children }: { kind: Kind; title: string; groupBy: string; tools?: ReactNode; summary?: (items: Item[]) => ReactNode; children: (items: Item[], open: (item: Item) => void) => ReactNode }) {
+function Collection({ kind, title, groupBy, tools, children }: { kind: Kind; title: string; groupBy: string; tools?: ReactNode; children: (items: Item[], open: (item: Item) => void) => ReactNode }) {
   const { items } = useVault();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState(''), [group, setGroup] = useState(''), [sort, setSort] = useState('new');
   const all = items.filter((i) => i.kind === kind);
   const groups = [...new Set(all.map((i) => i.data[groupBy]).filter(Boolean))].sort() as string[];
   const shown = all.filter((i) => (!group || i.data[groupBy] === group) && (!query || matches(i, query)))
-    .sort((a, b) => Number(b.data.pinned === '1') - Number(a.data.pinned === '1') || (sort === 'name' ? a.data.title.localeCompare(b.data.title) : sort === 'expiry' ? (a.data.expiresOn || '9999').localeCompare(b.data.expiresOn || '9999') : (b.data.date ?? b.createdAt).localeCompare(a.data.date ?? a.createdAt)));
+    .sort((a, b) => Number(b.data.pinned === '1') - Number(a.data.pinned === '1') || (sort === 'name' ? a.data.title.localeCompare(b.data.title) : sort === 'expiry' ? (a.data.expiresOn || '9999').localeCompare(b.data.expiresOn || '9999') : b.createdAt.localeCompare(a.createdAt)));
   const active = items.find((i) => i.id === params.get('open')), adding = params.has('new');
   const close = () => setParams({}, { replace: true });
   const addButton = <button className="btn btn-red" onClick={() => setParams({ new: '1' })}><Glyph name="plus" size={20} />Add {NOUN[kind]}</button>;
@@ -38,12 +37,11 @@ function Collection({ kind, title, groupBy, tools, summary, children }: { kind: 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4"><h1 className="display text-6xl sm:text-7xl">{title}</h1><div className="flex flex-wrap gap-3">{tools}{all.length > 0 && addButton}</div></div>
       {all.length === 0 ? <Empty icon={kind} title={EMPTY[kind][0]} action={addButton}>{EMPTY[kind][1]}</Empty> : (
         <>
-          {summary?.(all)}
           <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
             <input type="search" className="field" placeholder={`Search ${title.toLowerCase()}`} aria-label={`Search ${title.toLowerCase()}`} value={query} onChange={(e) => setQuery(e.target.value)} />
             <div className="grid grid-cols-2 gap-3 sm:contents">
               <select className="field" aria-label="Filter" value={group} onChange={(e) => setGroup(e.target.value)}><option value="">All types</option>{groups.map((g) => <option key={g}>{g}</option>)}</select>
-              <select className="field" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}><option value="new">Newest first</option><option value="name">By name</option>{kind !== 'transaction' && <option value="expiry">Expiring first</option>}</select>
+              <select className="field" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}><option value="new">Newest first</option><option value="name">By name</option><option value="expiry">Expiring first</option></select>
             </div>
           </div>
           {shown.length ? children(shown, (i) => setParams({ open: i.id })) : <Empty title="Nothing matches">Try a different word, or clear the filter.</Empty>}
@@ -56,7 +54,7 @@ function Collection({ kind, title, groupBy, tools, summary, children }: { kind: 
 }
 
 const List = ({ items, open, right, sub, quick }: { items: Item[]; open: (i: Item) => void; right: (i: Item) => ReactNode; sub: (i: Item) => string; quick?: (i: Item) => ReactNode }) => (
-  <ul className="border-t border-rule">
+  <ul className="stagger border-t border-rule">
     {items.map((i) => (
       <li key={i.id} className="flex items-center border-b border-rule hover:bg-coal"><button onClick={() => open(i)} className="flex min-h-[4.5rem] min-w-0 flex-1 items-center gap-4 px-2 py-3 text-left">
         <span className={`display grid h-12 w-12 shrink-0 place-items-center text-3xl leading-none ${i.data.pinned === '1' ? 'bg-red text-paper' : 'bg-paper text-ink'}`} aria-hidden="true">{i.data.title[0].toUpperCase()}</span>
@@ -100,7 +98,7 @@ export const Passwords = () => (
 );
 export const Passes = () => (
   <Collection kind="pass" title="Passes" groupBy="type">
-    {(items, open) => <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{items.map((i) => <li key={i.id}><button onClick={() => open(i)} className="block w-full text-left transition-transform duration-200 hover:-translate-y-1.5" aria-label={`Open ${i.data.title}`}><PassCard pass={toPass(i)} className="[&_dl>div:nth-child(n+2)]:hidden sm:[&_dl>div:nth-child(2)]:block" /></button><div className="mt-2"><Expiry date={i.data.expiresOn} /></div></li>)}</ul>}
+    {(items, open) => <ul className="stagger grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{items.map((i) => <li key={i.id}><button onClick={() => open(i)} className="block w-full text-left transition-transform duration-200 hover:-translate-y-1.5" aria-label={`Open ${i.data.title}`}><PassCard pass={toPass(i)} className="[&_dl>div:nth-child(n+2)]:hidden sm:[&_dl>div:nth-child(2)]:block" /></button><div className="mt-2"><Expiry date={i.data.expiresOn} /></div></li>)}</ul>}
   </Collection>
 );
 export const Documents = () => (
@@ -108,23 +106,6 @@ export const Documents = () => (
     {(items, open) => <List items={items} open={open} sub={(i) => [i.data.type, i.fileSize ? 'file attached' : ''].filter(Boolean).join(', ')} right={(i) => <Expiry date={i.data.expiresOn} />} />}
   </Collection>
 );
-
-const money = (n: number) => n.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: Number.isInteger(n) ? 0 : 2 });
-export function Transactions() {
-  const { items } = useVault();
-  const all = items.filter((i) => i.kind === 'transaction');
-  return (
-    <Collection kind="transaction" title="Transactions" groupBy="category"
-      tools={all.length > 0 && <button className="btn btn-line" onClick={() => download(`passvault-transactions-${today()}.csv`, toCsv(all.map((i) => i.data), ['date', 'title', 'direction', 'amount', 'category', 'notes']), 'text/csv')}><Glyph name="download" size={18} />Export</button>}
-      summary={(list) => {
-        const sum = (d: string) => list.filter((i) => i.data.direction === d).reduce((n, i) => n + Number(i.data.amount), 0);
-        const [spent, got] = [sum('Spent'), sum('Received')];
-        return <dl className="mb-6 grid grid-cols-3 border border-rule">{[['Spent', spent], ['Received', got], ['Balance', got - spent]].map(([k, v]) => <div key={k} className="min-w-0 border-l border-rule p-3 first:border-0 sm:p-5"><dt className="text-sm text-ash">{k}</dt><dd className="title break-words text-[0.95rem] sm:text-2xl">{money(v as number)}</dd></div>)}</dl>;
-      }}>
-      {(list, open) => <List items={list} open={open} sub={(i) => `${i.data.category}, ${formatDate(i.data.date!)}`} right={(i) => <span className="font-bold tabular-nums">{i.data.direction === 'Spent' ? '−' : '+'}{money(Number(i.data.amount))}</span>} />}
-    </Collection>
-  );
-}
 
 type Share = { id: string; label: Sealed; views: number; maxViews: number; expiresAt: string; createdAt: string };
 export function Sharing() {

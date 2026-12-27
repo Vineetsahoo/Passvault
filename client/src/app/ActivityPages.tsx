@@ -1,10 +1,8 @@
-import { Glyph } from '../icons.tsx';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LINK, passwordHealth } from '../lib/alerts.ts';
-import { api, message } from '../lib/api.ts';
-import { download, toCsv } from '../lib/csv.ts';
-import { formatDate, formatTime, plural, today } from '../lib/dates.ts';
+import { message } from '../lib/api.ts';
+import { formatDate, plural } from '../lib/dates.ts';
 import { timesLeaked } from '../lib/passwords.ts';
 import { useVault } from '../lib/store.tsx';
 import type { HistoryEvent, Item } from '../lib/types.ts';
@@ -79,30 +77,10 @@ export function Monitoring() {
   );
 }
 
-const EVENT: Record<string, [string, string]> = {
-  'account.created': ['Account created', 'account'], signin: ['Signed in', 'sign-in'], 'signin.failed': ['Failed sign-in', 'sign-in'], 'account.recovered': ['Account recovered', 'sign-in'], 'device.linked': ['Device linked by QR code', 'sign-in'], 'device.removed': ['Device signed out', 'sign-in'],
-  'password.changed': ['Master password changed', 'account'], 'recovery.renewed': ['New recovery code made', 'account'], 'twostep.on': ['Two-step sign-in turned on', 'account'], 'twostep.off': ['Two-step sign-in turned off', 'account'],
-  'item.added': ['Added a', 'vault'], 'item.changed': ['Changed a', 'vault'], 'item.deleted': ['Deleted a', 'vault'], 'items.imported': ['Imported', 'vault'],
-  'backup.created': ['Backup saved', 'backup'], 'backup.restored': ['Backup restored', 'backup'], 'share.created': ['Share link created', 'share'], 'share.opened': ['Share link opened', 'share'], 'share.removed': ['Share link removed', 'share'],
+const EVENT: Record<string, string> = {
+  'account.created': 'Account created', signin: 'Signed in', 'signin.failed': 'Failed sign-in', 'account.recovered': 'Account recovered', 'device.linked': 'Device linked by QR code', 'device.removed': 'Device signed out',
+  'password.changed': 'Master password changed', 'recovery.renewed': 'New recovery code made', 'twostep.on': 'Two-step sign-in turned on', 'twostep.off': 'Two-step sign-in turned off',
+  'item.added': 'Added a', 'item.changed': 'Changed a', 'item.deleted': 'Deleted a', 'items.imported': 'Imported',
+  'backup.created': 'Backup saved', 'backup.restored': 'Backup restored', 'share.created': 'Share link created', 'share.opened': 'Share link opened', 'share.removed': 'Share link removed',
 };
-export const eventText = (e: HistoryEvent) => { const name = EVENT[e.type]?.[0] ?? e.type; return e.type.startsWith('item') ? `${name} ${e.detail ?? 'item'}` : e.type === 'device.removed' || e.type === 'backup.restored' ? `${name}: ${e.detail}` : name; };
-export function History() {
-  const { events, toast } = useVault();
-  const [older, setOlder] = useState<HistoryEvent[]>([]), [done, setDone] = useState(false), [group, setGroup] = useState('');
-  const all = [...events, ...older.filter((o) => !events.some((e) => e.id === o.id))];
-  const shown = all.filter((e) => !group || EVENT[e.type]?.[1] === group);
-  const more = async () => { try { const r = await api<{ events: HistoryEvent[] }>('GET', `/account/history?before=${all.at(-1)!.id}`); setOlder([...older, ...r.events]); setDone(r.events.length < 100); } catch (e) { toast(message(e), true); } };
-  const days = new Map<string, HistoryEvent[]>();
-  for (const e of shown) days.set(formatDate(e.at), [...(days.get(formatDate(e.at)) ?? []), e]);
-  return (
-    <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4"><h1 className="display text-6xl sm:text-7xl">History</h1>
-        <div className="flex gap-3"><select aria-label="Filter" className="field w-auto" value={group} onChange={(e) => setGroup(e.target.value)}><option value="">Everything</option><option value="sign-in">Sign-ins</option><option value="vault">Vault changes</option><option value="share">Sharing</option><option value="backup">Backups</option><option value="account">Account</option></select>
-          <button className="btn btn-line" onClick={() => download(`passvault-history-${today()}.csv`, toCsv(shown.map((e) => ({ time: e.at, event: eventText(e), device: e.device })), ['time', 'event', 'device']), 'text/csv')}><Glyph name="download" size={18} />Export</button></div></div>
-      {!shown.length ? <Empty icon="history" title="Nothing here">No events of this type yet.</Empty> : [...days].map(([day, list]) => (
-        <section key={day} className="mb-6"><h2 className="mb-1 font-bold">{day}</h2><ul className="border-t border-rule">{list.map((e) => <li key={e.id} className="flex flex-wrap justify-between gap-x-4 border-b border-rule px-2 py-3"><span className={['signin.failed', 'account.recovered'].includes(e.type) ? 'font-semibold text-signal' : 'font-semibold'}>{eventText(e)}</span><span className="text-sm leading-7 text-ash">{e.device}, {formatTime(e.at)}</span></li>)}</ul></section>
-      ))}
-      {!done && all.length >= 100 && <button className="btn btn-line" onClick={more}>Show older</button>}
-    </>
-  );
-}
+export const eventText = (e: HistoryEvent) => { const name = EVENT[e.type] ?? e.type; return e.type.startsWith('item') ? `${name} ${e.detail ?? 'item'}` : e.type === 'device.removed' || e.type === 'backup.restored' ? `${name}: ${e.detail}` : name; };

@@ -1,16 +1,37 @@
 import { Link, useParams } from 'react-router-dom';
-import { Tile } from '../icons.tsx';
+import { Tile, type TileName } from '../icons.tsx';
+import { PassCard } from '../PassCard.tsx';
 import { FEATURES } from '../site/content.ts';
+import Masonry, { type Brick } from '../site/Masonry.tsx';
 import { DEMOS } from '../site/Demos.tsx';
 import { Art, Layer, Pen, Scene, Torn } from '../site/Motion.tsx';
 import { LOOKS, Poster } from '../site/Posters.tsx';
 import { NotFound } from './Pages.tsx';
+
+const paper = (title: string, sub: string, ground: string, icon: TileName, extra?: React.ReactNode) => <div className={`grain flex h-full flex-col p-4 sm:p-5 ${ground}`}><Tile name={icon} className="h-11 w-11 sm:h-14 sm:w-14" />{extra}<div className="mt-auto"><p className="title text-xl sm:text-2xl">{title}</p><p className="font-serif sm:text-lg">{sub}</p></div></div>;
+const picture = (name: Parameters<typeof Art>[0]['name'], ground: string, className: string) => <div className={`grain relative h-full overflow-hidden ${ground}`}><Art name={name} className={`absolute ${className}`} /></div>;
+const pass = (id: string, type: string, title: string, tone: 'paper' | 'card' | 'red' | 'ink', rows: [string, string][], code: string, format?: string): Brick => ({ id, group: 'Passes', ratio: 1.4, content: <PassCard pass={{ type, title, tone, rows, code, format }} /> });
+const BRICKS: Brick[] = [
+  pass('b1', 'Boarding pass', 'Delhi to Goa', 'red', [['Seat', '14C'], ['Gate', '32']], 'DEL-GOI-14C'),
+  { id: 'b2', group: 'Passwords', ratio: 0.92, content: paper('Home Wi-Fi', 'Copied in one tap', 'bg-ink text-paper', 'password') },
+  { id: 'b3', group: 'Documents', ratio: 1.25, content: paper('Passport', 'Warns you 90 days before', 'bg-card text-ink', 'document') },
+  pass('b4', 'Membership', 'City Library', 'ink', [['Number', '20481']], 'LIB-20481', 'Code128'),
+  { id: 'b5', group: '', ratio: 0.8, content: picture('key', 'bg-red', 'left-[-20%] top-[14%] w-[140%] rotate-[24deg]') },
+  { id: 'b6', group: 'Passwords', ratio: 1.15, content: paper('Bank login', 'With its two-step code', 'bg-red text-paper', 'monitoring', <p className="display mt-4 text-5xl tabular-nums sm:text-6xl" aria-hidden="true">482 913</p>) },
+  { id: 'b7', group: 'Documents', ratio: 0.85, content: paper('Lamp warranty', 'Until March 2028', 'bg-ink text-paper', 'document') },
+  pass('b8', 'Admit one', 'Night Cinema', 'card', [['Row', 'F'], ['Seat', '9']], 'CINEMA-F9'),
+  { id: 'b9', group: '', ratio: 1.1, content: picture('moon', 'bg-ink', 'left-[12%] top-[14%] w-[110%]') },
+  pass('b10', 'Loyalty card', 'Corner Coffee', 'red', [['Stamps', '7 of 10']], '8901030865278', 'EAN13'),
+  { id: 'b11', group: 'Documents', ratio: 1, content: paper('Driving licence', 'Photo of both sides', 'bg-card text-ink', 'document') },
+  { id: 'b12', group: 'Passwords', ratio: 0.9, content: paper('Software key', 'So you find it next time', 'bg-ink text-paper', 'password') },
+];
 
 /** The index is a wall of fly-posters, edge to edge. */
 export const Features = () => (
   <>
     <header className="page flex flex-wrap items-end justify-between gap-6 pb-10 pt-14 sm:pt-20"><h1 className="display text-[27vw] sm:text-[min(17vw,16rem)]">The works</h1><p className="lead max-w-sm pb-2 text-ash">Six features. Every one has something to play with on its page.</p></header>
     <ul className="grid sm:grid-cols-2 lg:grid-cols-3">{FEATURES.map((f) => <li key={f.slug} className="group overflow-hidden"><Link to={`/features/${f.slug}`} className="block focus-visible:-outline-offset-8 [&_.poster-art]:transition-transform [&_.poster-art]:duration-500 [&_.poster-art]:ease-[cubic-bezier(.23,1,.32,1)] [&_.poster-back]:transition-transform [&_.poster-back]:duration-700 [&_.poster-back]:ease-[cubic-bezier(.23,1,.32,1)] md:hover:[&_.poster-art]:-translate-y-[3%] md:hover:[&_.poster-art]:scale-[1.04] md:hover:[&_.poster-back]:translate-y-[4%]"><Poster feature={f} /></Link></li>)}</ul>
+    <section className="grain on-paper bg-paper py-20 text-ink sm:py-28"><div className="page"><div className="mb-8 grid gap-5 lg:grid-cols-[1.6fr_1fr] lg:items-end"><h2 className="display text-[19vw] sm:text-[min(12vw,11rem)]">What fits inside</h2><p className="lead max-w-md">These are examples. Yours will look like this once you scan or type them in.</p></div><Masonry bricks={BRICKS} groups={['Passes', 'Passwords', 'Documents']} /></div></section>
   </>
 );
 

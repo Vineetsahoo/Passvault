@@ -1,6 +1,6 @@
 import type { Sealed } from './crypto.ts';
 
-export type Kind = 'password' | 'pass' | 'document' | 'transaction';
+export type Kind = 'password' | 'pass' | 'document';
 /** Decrypted content. Every value is a string so one form can edit all kinds. */
 export type Data = { title: string } & Record<string, string | undefined>;
 export type Item = { id: string; kind: Kind; data: Data; rev: number; createdAt: string; updatedAt: string; fileSize: number | null };

@@ -10,7 +10,7 @@ import { checkTotp, deviceName, fail, hashSecret, newToken, newTotpSecret, rateL
 
 const COOKIE = 'pv_session';
 const SESSION_DAYS = 30;
-const KINDS = ['password', 'pass', 'document', 'transaction'];
+const KINDS = ['password', 'pass', 'document'];
 const LIMITS = { items: 2000, itemBytes: 32_000, fileBytes: 4_000_000, storageBytes: 25_000_000, backups: 10, shares: 50 };
 
 /* ── Validation ──────────────────────────────────────────────────────────── */
@@ -138,7 +138,7 @@ app.post('/auth/signin', async (c) => {
   if (!await verifySecret(secret(b.authHash, 'Master password'), user?.auth_hash)) {
     if (user) {
       await logEvent(user.id, 'signin.failed', null, device(c));
-      await notify(user.id, { title: 'Failed sign-in attempt', body: `${device(c)}. If this wasn't you, make sure your master password is strong.`, url: '/dashboard/history', tag: 'signin.failed', urgent: true }, { email: false });
+      await notify(user.id, { title: 'Failed sign-in attempt', body: `${device(c)}. If this wasn't you, make sure your master password is strong.`, url: '/dashboard/notifications', tag: 'signin.failed', urgent: true }, { email: false });
     }
     fail(401, 'wrong_credentials', 'That email and master password do not match.');
   }
@@ -186,7 +186,7 @@ app.post('/auth/recover/finish', async (c) => {
     await startSession(c, user.id, run);
     await logEvent(user.id, 'account.recovered', null, device(c), run);
   });
-  await notify(user.id, { title: 'Your vault was opened with the recovery code', body: `${device(c)}. All other devices were signed out.`, url: '/dashboard/history', tag: 'recovered', urgent: true }, { subs });
+  await notify(user.id, { title: 'Your vault was opened with the recovery code', body: `${device(c)}. All other devices were signed out.`, url: '/dashboard/devices', tag: 'recovered', urgent: true }, { subs });
   return c.json({ ok: true });
 });
 

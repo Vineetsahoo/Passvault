@@ -18,7 +18,7 @@ export function BackUp() {
   return (
     <>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-4"><h1 className="display text-6xl sm:text-7xl">Backups</h1><button className="btn btn-red" disabled={busy} onClick={create}>{busy ? 'Saving…' : 'Back up now'}</button></div>
-      <p className="mb-6 max-w-2xl text-ash">A backup is an encrypted copy of your passwords, passes and transactions. The last 10 are kept. Documents are not included, and a restore doesn't touch them.</p>
+      <p className="mb-6 max-w-2xl text-ash">A backup is an encrypted copy of your passwords, passes and document details. The last 10 are kept. Documents are not included, and a restore doesn't touch them.</p>
       <Field label="Automatic backup" className="mb-8 max-w-xs" hint="Runs when you open your vault and one is due."><Select value={vault.prefs.backupEvery} onChange={(e) => vault.savePrefs({ backupEvery: e.target.value as Prefs['backupEvery'] }).then(() => vault.toast('Schedule saved'), (x) => vault.toast(message(x), true))}><option value="off">Off</option><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option></Select></Field>
       {error ? <p role="alert" className="text-signal">{error}</p> : !backups ? <p>Loading…</p> : !backups.length ? <Empty icon="backup" title="No backups yet">Save one now so you can undo a mistake later.</Empty> : (
         <ul className="border-t border-rule">{backups.map((b) => (

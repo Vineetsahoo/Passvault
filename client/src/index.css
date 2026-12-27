@@ -25,6 +25,9 @@
   .page { @apply mx-auto w-full max-w-page px-5 sm:px-8; }
   .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 px-5 text-base font-bold disabled:cursor-not-allowed disabled:opacity-50; transition: transform 160ms var(--out), background-color 160ms, color 160ms; }
   .btn:active:not(:disabled) { transform: scale(0.97); }
+  .under { position: relative; }
+  .under::after { content: ''; position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0.45rem; height: 2px; background: #C4121A; transform: scaleX(0); transform-origin: right; transition: transform 260ms var(--out); }
+  .under:is(:hover, .here)::after { transform: scaleX(1); transform-origin: left; }
   .btn-red { @apply bg-red text-paper hover:bg-paper hover:text-ink; }
   .on-paper .btn-red { @apply hover:bg-ink hover:text-paper; }
   .btn-paper { @apply bg-paper text-ink hover:bg-ink hover:text-paper; }
@@ -72,9 +75,30 @@
 }
 @keyframes blink { 50% { transform: scaleY(0.08); } }
 
-@keyframes slide { to { transform: translateX(-50%); } }
-.slide { animation: slide var(--time, 48s) linear infinite; }
-.slide.back { animation-direction: reverse; }
+/* Bento cells: an edge that catches the pointer's light, and a ring where you press. */
+.lit { overflow: hidden; --glow: #FF6A5C; }
+.lit:is(.bg-card, .bg-paper) { --glow: #C4121A; }
+.lit.bg-red { --glow: #F1EADF; }
+.lit::after { content: ''; position: absolute; inset: 0; padding: 3px; pointer-events: none; opacity: var(--on, 0); transition: opacity 300ms; background: radial-gradient(38rem circle at var(--lx, 50%) var(--ly, 50%), var(--glow), transparent 70%); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.ring-out { position: absolute; z-index: -1; border-radius: 50%; translate: -50% -50%; background: radial-gradient(circle, transparent 42%, var(--glow) 60%, transparent 70%); opacity: 0.45; pointer-events: none; animation: ring-out 760ms var(--out) forwards; }
+@keyframes ring-out { from { transform: scale(0); } to { transform: scale(1); opacity: 0; } }
+
+/* The bending strip of posters. */
+.reel .flex-carousel__caption { margin-top: 1.5rem; }
+.reel .flex-carousel__title { font-size: 1.6rem; font-weight: 800; font-stretch: 82%; }
+.reel .flex-carousel__subtitle { font-family: 'Newsreader Variable', Georgia, serif; font-size: 1.15rem; opacity: 1; }
+.reel .flex-carousel__count { font-size: 0.95rem; opacity: 1; }
+
+/* Changing page: a red sheet, then a dark one, lift away. */
+.curtain { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.curtain span { position: absolute; inset: 0; background: #C4121A; animation: lift 620ms var(--inout) both; }
+.curtain span:last-child { background: #100E0D; animation-duration: 480ms; }
+@keyframes lift { from { clip-path: inset(0); } to { clip-path: inset(0 0 100% 0); } }
+
+/* Lists arrive one after another. */
+.stagger > * { animation: rise 0.42s var(--out) backwards; }
+.stagger > :nth-child(2) { animation-delay: 45ms; } .stagger > :nth-child(3) { animation-delay: 85ms; } .stagger > :nth-child(4) { animation-delay: 120ms; } .stagger > :nth-child(5) { animation-delay: 150ms; } .stagger > :nth-child(n + 6) { animation-delay: 175ms; }
+
 
 @keyframes rise { from { transform: translateY(1rem); opacity: 0; } }
 @keyframes sweep { from { top: 4%; } to { top: 94%; } }
@@ -82,4 +106,4 @@
 .rise { animation: rise 0.22s var(--out); }
 @keyframes drop { from { transform: translateY(-0.5rem); opacity: 0; } }
 .drop { animation: drop 0.2s var(--out); }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition-property: color, background-color, opacity !important; } }
+@media (prefers-reduced-motion: reduce) { .curtain { display: none; } *, ::before, ::after { animation: none !important; transition-property: color, background-color, opacity !important; } }

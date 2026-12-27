@@ -4,7 +4,7 @@ import { stayAwake } from '../lib/device.ts';
 import { calendarFile } from '../lib/reminders.ts';
 import { takeDraft } from './draft.ts';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { ago, expiryText, formatDate, today } from '../lib/dates.ts';
+import { ago, expiryText, formatDate } from '../lib/dates.ts';
 import { download } from '../lib/csv.ts';
 import { generatePassword, STRENGTH, strength } from '../lib/passwords.ts';
 import { useVault } from '../lib/store.tsx';
@@ -60,7 +60,7 @@ const oldPasswords = (data: Data): OldPassword[] => { try { return JSON.parse(da
 const MAX_FILE = 2 * 1024 * 1024;
 export function ItemForm({ kind, item, onDone }: { kind: Kind; item?: Item; onDone: () => void }) {
   const vault = useVault();
-  const [data, setData] = useState<Data>(() => item?.data ?? takeDraft(kind) ?? { title: '', ...(kind === 'transaction' ? { date: today(), direction: 'Spent' } : {}) });
+  const [data, setData] = useState<Data>(() => item?.data ?? takeDraft(kind) ?? { title: '' });
   const [file, setFile] = useState<File | null>(null);
   const set = (key: string, value: string) => setData((d) => ({ ...d, [key]: value }));
   const submit = async () => {
@@ -209,9 +209,9 @@ export function ItemDialog({ item, onClose }: { item: Item; onClose: () => void 
             <p className="mt-4 text-sm text-ash">Updated {ago(live.updatedAt)}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <button className="btn btn-red btn-small" onClick={() => setMode('edit')}>Edit</button>
-              {live.kind !== 'transaction' && <button className="btn btn-line btn-small" aria-pressed={data.pinned === '1'} onClick={() => vault.edit(live, { ...data, pinned: data.pinned === '1' ? '' : '1' }, true).then(() => vault.toast(data.pinned === '1' ? 'Removed from the top' : 'Kept at the top'), (e) => vault.toast(message(e), true))}>{data.pinned === '1' ? 'Unpin' : 'Pin'}</button>}
-              {data.expiresOn && live.kind !== 'transaction' && <button className="btn btn-line btn-small" onClick={() => download(`${data.title.replace(/[^\p{L}\p{N} ]/gu, '').trim() || 'reminder'}.ics`, calendarFile(data.title, data.expiresOn!, vault.prefs.remindDays, live.id), 'text/calendar')}>Add to calendar</button>}
-              {live.kind !== 'transaction' && <button className="btn btn-line btn-small" onClick={() => setMode('share')}>Share</button>}
+              <button className="btn btn-line btn-small" aria-pressed={data.pinned === '1'} onClick={() => vault.edit(live, { ...data, pinned: data.pinned === '1' ? '' : '1' }, true).then(() => vault.toast(data.pinned === '1' ? 'Removed from the top' : 'Kept at the top'), (e) => vault.toast(message(e), true))}>{data.pinned === '1' ? 'Unpin' : 'Pin'}</button>
+              {data.expiresOn && <button className="btn btn-line btn-small" onClick={() => download(`${data.title.replace(/[^\p{L}\p{N} ]/gu, '').trim() || 'reminder'}.ics`, calendarFile(data.title, data.expiresOn!, vault.prefs.remindDays, live.id), 'text/calendar')}>Add to calendar</button>}
+              <button className="btn btn-line btn-small" onClick={() => setMode('share')}>Share</button>
               {live.fileSize ? <Confirm question={`Delete ${data.title} and its file?`} action="Delete" onConfirm={async () => { await vault.remove(live); vault.toast('Deleted'); onClose(); }}>Delete</Confirm>
                 : <button className="btn btn-line btn-small" onClick={() => { onClose(); vault.remove(live).then(() => vault.toast(`${data.title} deleted`, false, { label: 'Undo', run: () => vault.add([{ kind: live.kind, data }]).then(() => vault.toast('Restored'), (e) => vault.toast(message(e), true)) }), (e) => vault.toast(message(e), true)); }}>Delete</button>}
             </div>

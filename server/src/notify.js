@@ -84,7 +84,7 @@ export async function notify(userId, message, { except, email = true, subs } = {
   } catch (error) { console.error('Alert not sent:', error.message); }
 }
 
-const KIND = { password: 'A password', pass: 'A pass', document: 'A document', transaction: 'An item' };
+const KIND = { password: 'A password', pass: 'A pass', document: 'A document' };
 /** Sends what has fallen due. A row is removed as it is taken, so running twice can't send twice. */
 export async function sendReminders() {
   const due = await query(`delete from reminders r using items i where i.id = r.item_id and r.send_at <= now() returning r.user_id, r.item_id, r.days_left, i.kind, r.send_at > now() - interval '36 hours' as fresh`);
@@ -92,7 +92,7 @@ export async function sendReminders() {
   for (const [userId, rows] of people) {
     rows.sort((a, b) => a.days_left - b.days_left);
     const [first] = rows, when = first.days_left === 0 ? 'today' : first.days_left === 1 ? 'tomorrow' : `in ${first.days_left} days`;
-    const page = { password: 'passwords', pass: 'passes', document: 'documents', transaction: 'transactions' }[first.kind];
+    const page = { password: 'passwords', pass: 'passes', document: 'documents' }[first.kind];
     await notify(userId, rows.length === 1
       ? { title: `${KIND[first.kind]} ${first.kind === 'password' ? 'is due for a change' : 'expires'} ${when}`, body: 'Open PassVault to see which one.', url: `/dashboard/${page}?open=${first.item_id}`, tag: `item:${first.item_id}`, urgent: first.days_left <= 1 }
       : { title: `${rows.length} things in your vault need a look`, body: `The first is due ${when}. Open PassVault to see them.`, url: '/dashboard/notifications', tag: 'expiry', urgent: first.days_left <= 1 });
