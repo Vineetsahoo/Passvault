@@ -12,7 +12,7 @@ const PAGES: MenuLink[] = [{ to: '/features', name: 'Features' }, { to: '/how-it
 const PRODUCT = FEATURES.map((f): [string, string, string] => [`/features/${f.slug}`, f.name, f.short]);
 const ICON: Record<string, TileName> = { ...Object.fromEntries(FEATURES.map((f) => [`/features/${f.slug}`, LOOKS[f.slug].icon])) };
 
-function Dropdown({ name, links, all }: { name: string; links: [string, string, string][]; all?: [string, string] }) {
+function Dropdown({ name, links, more }: { name: string; links: [string, string, string][]; more: [string, string][] }) {
   const [open, setOpen] = useState(false), ref = useRef<HTMLDivElement>(null), { pathname } = useLocation();
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -24,7 +24,7 @@ function Dropdown({ name, links, all }: { name: string; links: [string, string, 
   return (
     <div ref={ref} onBlur={(e) => { if (e.relatedTarget && !ref.current?.contains(e.relatedTarget)) setOpen(false); }}>
       <button className="flex min-h-11 items-center gap-1.5 px-3 font-semibold hover:text-signal" aria-expanded={open} onClick={() => setOpen(!open)}>{name}<Glyph name="down" size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} /></button>
-      {open && <div className="drop grain on-paper !absolute left-0 right-0 top-full border-b-4 border-red bg-paper text-ink"><div className="page py-6"><ul className="grid grid-cols-3 gap-x-6">{links.map(([to, title, text]) => <li key={to}><Link to={to} className="group flex items-center gap-4 py-3"><Tile name={ICON[to]} className="h-14 w-14" /><span><span className="display block text-3xl group-hover:text-red">{title}</span><span className="font-serif text-lg leading-tight text-lead">{text}</span></span></Link></li>)}</ul>{all && <Link to={all[0]} className="link mt-5 inline-block font-semibold">{all[1]}</Link>}</div></div>}
+      {open && <div className="drop grain on-paper !absolute left-0 right-0 top-full border-b-4 border-red bg-paper text-ink"><div className="page py-6"><ul className="grid grid-cols-3 gap-x-6">{links.map(([to, title, text]) => <li key={to}><Link to={to} className="group flex items-center gap-4 py-3"><Tile name={ICON[to]} className="h-14 w-14" /><span><span className="display block text-3xl group-hover:text-red">{title}</span><span className="font-serif text-lg leading-tight text-lead">{text}</span></span></Link></li>)}</ul><ul className="mt-5 flex flex-wrap gap-x-8 border-t-2 border-ink pt-3">{more.map(([to, title]) => <li key={to}><Link to={to} className="link flex min-h-11 items-center font-semibold">{title}</Link></li>)}</ul></div></div>}
     </div>
   );
 }
@@ -42,14 +42,13 @@ function Navbar() {
     <header className="sticky top-0 z-40 border-b border-rule bg-ink">
       <div className="page flex h-16 items-center justify-between gap-4">
         <Link to="/" aria-label="PassVault home"><Logo /></Link>
-        <nav aria-label="Main" className="hidden items-center lg:flex">
-          <Dropdown name="Product" links={PRODUCT} all={['/features', 'See all features']} />
+        <nav aria-label="Main" className="hidden flex-1 items-center gap-5 pl-10 lg:flex xl:pl-14">
+          <Dropdown name="Product" links={PRODUCT} more={[['/features', 'All features'], ['/faq', 'Questions'], ['/download', 'Get the app'], ['/about', 'About'], ['/contact', 'Contact']]} />
           <NavLink className={flat} to="/how-it-works">How it works</NavLink>
           <NavLink className={flat} to="/scan">Scan a code</NavLink>
-          <NavLink className={flat} to="/faq">Questions</NavLink>
         </nav>
-        <div className="flex items-center gap-2">
-          {session ? <Link className="btn btn-red btn-small" to="/dashboard">Open vault</Link> : <><Link className="btn btn-small hidden hover:text-signal sm:inline-flex" to="/signin">Sign in</Link><Link className="btn btn-red btn-small" to="/signup">Create vault</Link></>}
+        <div className="flex items-center gap-2 lg:gap-6">
+          {session ? <Link className="btn btn-red btn-small" to="/dashboard">Open vault</Link> : <><Link className="under hidden min-h-11 items-center px-3 font-semibold lg:flex" to="/signin">Sign in</Link><Link className="btn btn-red btn-small whitespace-nowrap max-[359px]:hidden" to="/signup">Create vault</Link></>}
           <StaggeredMenu links={PAGES} session={session} tiles={PRODUCT.map(([to, name]) => ({ to, name, icon: ICON[to] }))} />
         </div>
       </div>

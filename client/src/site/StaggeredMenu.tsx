@@ -25,11 +25,13 @@ export default function StaggeredMenu({ links, tiles, session }: { links: MenuLi
     moves.current = gsap.timeline({ onComplete: () => el.close() }).to(el.querySelectorAll('.sheet'), { xPercent: 100, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.32, ease: 'power3.in', stagger: { each: 0.04, from: 'end' } });
   };
   useEffect(hide, [pathname]);
+  /* Desktop has its own links, so a menu left open closes when the window grows. */
+  useEffect(() => { const wide = matchMedia('(min-width: 1024px)'), shut = () => { if (wide.matches) hide(); }; wide.addEventListener('change', shut); return () => wide.removeEventListener('change', shut); }, []);
   useEffect(() => () => { moves.current?.kill(); document.documentElement.style.overflow = ''; }, []);
   const button = 'flex min-h-11 items-center gap-2 px-2 font-semibold hover:text-signal';
   return (
     <>
-      <button className={`${button} -mr-2`} aria-haspopup="dialog" aria-expanded={open} aria-label="Open menu" onClick={show}><span className="hidden sm:inline">Menu</span><Glyph name="menu" /></button>
+      <button className={`${button} -mr-2 lg:hidden`} aria-haspopup="dialog" aria-expanded={open} aria-label="Open menu" onClick={show}><span className="hidden sm:inline">Menu</span><Glyph name="menu" /></button>
       <dialog ref={box} aria-label="Menu" onCancel={(e) => { e.preventDefault(); hide(); }} onClick={(e) => { if (e.target === e.currentTarget) hide(); }} className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-transparent p-0 text-paper backdrop:bg-ink/60">
         <span className="sheet absolute inset-y-0 right-0 w-full bg-red sm:w-[38rem]" /><span className="sheet absolute inset-y-0 right-0 w-full bg-card sm:w-[36.500rem]" />
         <div className="sheet absolute inset-y-0 right-0 w-full overflow-y-auto bg-ink sm:w-[35rem]"><div className="flex min-h-full flex-col px-5 pb-8 sm:px-10">

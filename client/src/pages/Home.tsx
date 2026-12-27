@@ -110,15 +110,22 @@ function Line() {
 
 const LABEL: Partial<Record<TileName, string>> = { home: 'Home', password: 'Passwords', pass: 'Passes', document: 'Documents', sharing: 'Sharing', notifications: 'Alerts', monitoring: 'Security check', backup: 'Backups', devices: 'Devices', profile: 'Profile', settings: 'Settings', scan: 'Scanner' };
 const NAMES = Object.keys(LABEL) as TileName[];
-const Family = () => {
-  const row = (from: number) => [...NAMES.slice(from), ...NAMES.slice(0, from)].map((n) => <span key={n} className="flex items-center gap-5 pr-8 sm:gap-8 sm:pr-14"><Tile name={n} className="h-20 w-20 sm:h-32 sm:w-32" /><span className="display text-7xl sm:text-[9rem]">{LABEL[n]}</span></span>);
+/** The heading is marked in red, one line after the other. The icons run below it without words, so nothing competes. */
+function Family() {
+  const root = useRef<HTMLElement>(null);
+  useGSAP(() => {
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => { gsap.from('.marked', { clipPath: 'inset(0 100% 0 0)', duration: 0.7, stagger: 0.16, ease: 'power3.inOut', scrollTrigger: { trigger: root.current, start: 'top 65%', once: true } }); });
+    return () => mm.revert();
+  }, { scope: root });
+  const row = (from: number) => [...NAMES.slice(from), ...NAMES.slice(0, from)].map((n) => <span key={n} className="pr-4 sm:pr-6"><Tile name={n} className="h-24 w-24 sm:h-36 sm:w-36" /></span>);
   return (
-    <section className="grain overflow-clip bg-ink py-24 sm:py-32">
-      <div className="page"><h2 className="display text-[19vw] sm:text-[min(12vw,11rem)]">Everyone here<br />keeps secrets</h2><p className="lead mt-6 max-w-lg text-ash">Twelve keepers, one for every part of your vault. Scroll faster and they run.</p></div>
-      <Velocity className="mt-14 grid gap-6 sm:gap-10" rows={[row(0), row(4), row(8)]} />
+    <section ref={root} className="grain overflow-clip bg-ink py-24 sm:py-32">
+      <div className="page"><h2 aria-label="Everyone here keeps secrets" className="display text-[14vw] sm:text-[min(11.500vw,10.500rem)]">{['Everyone here', 'keeps secrets'].map((line) => <span key={line} className="marked block w-fit whitespace-nowrap bg-red px-[0.1em] pb-[0.05em] pt-[0.1em]">{line}</span>)}</h2><p className="lead mt-8 max-w-lg text-paper">Twelve keepers, one for every part of your vault. Scroll faster and they run.</p></div>
+      <div role="img" aria-label={`Icons for ${Object.values(LABEL).join(', ')}`}><Velocity className="mt-14 grid gap-4 sm:gap-6" rows={[row(0), row(4), row(8)]} /></div>
     </section>
   );
-};
+}
 
 const FlexCarousel = lazy(() => import('../vendor/reactbits/FlexCarousel.jsx'));
 const REEL = FEATURES.map((f) => ({ src: `/art/poster-${f.slug}.webp`, alt: `Poster: ${f.name}`, title: f.name, subtitle: f.short }));
